@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="sl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fbf8f4" />
+    <title>Our Little World</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#" data-page="home" aria-label="Our Little World – domov">
+          <span class="brand-mark">♡</span>
+          <span>our little <strong>world</strong></span>
+        </a>
+        <p class="side-label">VAJIN PROSTOR</p>
+        <nav class="side-nav" aria-label="Glavna navigacija">
+          <button class="nav-link active" data-page="home"><span>⌂</span> Domov</button>
+          <button class="nav-link" data-page="memories"><span>▧</span> Spomini</button>
+          <button class="nav-link" data-page="love"><span>♡</span> Ljubezen</button>
+          <button class="nav-link" data-page="explore"><span>✧</span> Najini načrti</button>
+          <button class="nav-link" data-page="us"><span>☼</span> Midva</button>
+        </nav>
+        <div class="sidebar-note">
+          <span class="tiny-heart">♡</span>
+          <p>Majhni trenutki.<br /><strong>Velika zgodba.</strong></p>
+          <span class="note-sparkle">✳</span>
+        </div>
+        <div class="profile-chip">
+          <div class="avatar-pair"><span>♡</span></div>
+          <div><strong id="sidebar-couple">Ti &amp; tvoja oseba</strong><small>vajin zasebni kotiček</small></div>
+          <button class="icon-button profile-edit" data-page="us" aria-label="Uredi profil">···</button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="mobile-brand"><span class="brand-mark">♡</span> our little <strong>world</strong></div>
+          <div class="breadcrumbs"><span>NAJIN SVET</span><span class="crumb-dot">·</span><strong id="page-label">Domov</strong></div>
+          <button class="today-pill" id="today-label" aria-label="Današnji datum"></button>
+        </header>
+        <div id="page-content" class="page-content" aria-live="polite"></div>
+        <footer class="mobile-nav" aria-label="Glavna navigacija">
+          <button class="mobile-nav-link active" data-page="home"><span>⌂</span><small>Domov</small></button>
+          <button class="mobile-nav-link" data-page="memories"><span>▧</span><small>Spomini</small></button>
+          <button class="mobile-nav-link" data-page="love"><span>♡</span><small>Ljubezen</small></button>
+          <button class="mobile-nav-link" data-page="explore"><span>✧</span><small>Načrti</small></button>
+          <button class="mobile-nav-link" data-page="us"><span>☼</span><small>Midva</small></button>
+        </footer>
+      </main>
+    </div>
+
+    <dialog id="memory-dialog" class="modal">
+      <form id="memory-form" class="modal-card">
+        <button type="button" class="modal-close" data-close="memory-dialog" aria-label="Zapri">×</button>
+        <p class="eyebrow">ŠE EN TRENUTEK ZA VAJU</p>
+        <h2>Shrani spomin</h2>
+        <label class="upload-drop" for="memory-photo"><span class="upload-icon">＋</span><strong>Izberi fotografijo</strong><small id="file-name">JPG, PNG ali WebP</small></label>
+        <input id="memory-photo" name="photo" type="file" accept="image/*" required hidden />
+        <label>Opis <input name="caption" maxlength="120" placeholder="Kaj si želita zapomniti?" required /></label>
+        <div class="form-row">
+          <label>Datum <input name="date" type="date" required /></label>
+          <label>Album
+            <select name="album">
+              <option value="Vsakdanji trenutki">Vsakdanji trenutki</option>
+              <option value="Zmenki">Zmenki</option>
+              <option value="Pustolovščine">Pustolovščine</option>
+              <option value="Praznovanja">Praznovanja</option>
+            </select>
+          </label>
+        </div>
+        <button class="button button-primary full-button" type="submit">Shrani vajin spomin <span>♡</span></button>
+      </form>
+    </dialog>
+
+    <dialog id="message-dialog" class="modal">
+      <form id="message-form" class="modal-card">
+        <button type="button" class="modal-close" data-close="message-dialog" aria-label="Zapri">×</button>
+        <p class="eyebrow">MAJHNO SPOROČILO, VELIKA LJUBEZEN</p>
+        <h2>Napiši sporočilce</h2>
+        <label>Naslov <input name="title" maxlength="60" placeholder="Nekaj zate ..." required /></label>
+        <label>Odpri, ko …
+          <select name="openWhen">
+            <option>kadarkoli potrebuješ nasmeh</option>
+            <option>imaš slab dan</option>
+            <option>me pogrešaš</option>
+            <option>je tvoj rojstni dan</option>
+          </select>
+        </label>
+        <label>Tvoje sporočilo <textarea name="body" rows="4" maxlength="500" placeholder="Napiši nekaj iz srca ..." required></textarea></label>
+        <button class="button button-primary full-button" type="submit">Shrani sporočilce <span>♡</span></button>
+      </form>
+    </dialog>
+
+    <dialog id="wish-dialog" class="modal">
+      <form id="wish-form" class="modal-card">
+        <button type="button" class="modal-close" data-close="wish-dialog" aria-label="Zapri">×</button>
+        <p class="eyebrow">NEKAJ LEPEGA, KAR BOVA DOŽIVELA</p>
+        <h2>Dodaj vajin načrt</h2>
+        <label>Želja <input name="title" maxlength="100" placeholder="Na primer: vikend ob morju" required /></label>
+        <label>Majhen namig <input name="note" maxlength="120" placeholder="Kdaj ali kje? (neobvezno)" /></label>
+        <button class="button button-primary full-button" type="submit">Dodaj na seznam <span>♡</span></button>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
