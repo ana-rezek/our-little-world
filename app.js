@@ -2,60 +2,112 @@ const STORAGE_KEY = "our-little-world-v1";
 const pageNames = {
   home: "Domov",
   memories: "Spomini",
-  love: "Ljubezen",
-  explore: "Najini načrti",
-  us: "Midva",
+  loki: "Loki",
+  shopping: "Nakupi",
+  expenses: "Stroški",
+  calendar: "Koledar",
 };
+const expenseCategories = ["Živila", "Loki", "Gospodinjstvo", "Zunaj", "Drugo"];
+const shoppingCategories = ["Živila", "Gospodinjstvo", "Loki", "Drugo"];
+const memoryAlbums = ["Vsakdan", "Zmenki", "Pustolovščine", "Praznovanja", "Loki"];
+const demoPhotos = [
+  "https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=1100&q=85",
+  "https://images.unsplash.com/photo-1511988617509-a57c8a288659?auto=format&fit=crop&w=1100&q=85",
+  "https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=1100&q=85",
+  "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=900&q=85",
+];
+const clone = (value) => JSON.parse(JSON.stringify(value));
+const dateOffset = (days) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return date.toISOString().slice(0, 10);
+};
+const makeId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const fallbackLandscape = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480"><rect width="640" height="480" fill="#26251f"/><circle cx="500" cy="112" r="52" fill="#b9a987"/><path d="M0 335 175 175l154 160 110-104 201 104v145H0z" fill="#424238"/><path d="m0 390 176-128 152 116 156-94 156 112v84H0z" fill="#30342d"/></svg>')}`;
+const fallbackCat = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480"><rect width="640" height="480" fill="#26251f"/><circle cx="320" cy="260" r="128" fill="#111212"/><path d="m207 205-26-130 117 74m124 0L538 75l-18 134" fill="#111212"/><ellipse cx="273" cy="258" rx="8" ry="17" fill="#d0be95"/><ellipse cx="368" cy="258" rx="8" ry="17" fill="#d0be95"/><path d="m313 287 20 0-10 10z" fill="#a88e80"/><path d="M320 299c-13 13-27 13-37 5m37-5c13 13 27 13 37 5" fill="none" stroke="#938476" stroke-width="5" stroke-linecap="round"/></svg>')}`;
 
-const today = new Date();
-const defaultState = {
-  names: ["Ti", "Tvoja oseba"],
-  togetherSince: "",
-  memories: [],
-  messages: [],
-  wishes: [],
-};
-let state = loadState();
+function makeDemoState() {
+  return {
+    names: ["Ana", "Luka"],
+    albums: [...memoryAlbums],
+    memories: [
+      { id: "demo-memory-1", caption: "Nedeljsko jutro ob morju", date: dateOffset(-2), album: "Pustolovščine", image: demoPhotos[0], favorite: true, comments: ["Tole ponoviva čim prej."] },
+      { id: "demo-memory-2", caption: "Naš mali umetnik", date: dateOffset(-6), album: "Loki", image: demoPhotos[3], favorite: true, comments: [] },
+      { id: "demo-memory-3", caption: "Večer, ki je postal najin", date: dateOffset(-12), album: "Zmenki", image: demoPhotos[1], favorite: false, comments: [] },
+      { id: "demo-memory-4", caption: "Rože s tržnice", date: dateOffset(-19), album: "Vsakdan", image: demoPhotos[2], favorite: false, comments: [] },
+    ],
+    events: [
+      { id: "demo-event-1", title: "Loki — letni pregled", date: dateOffset(2), time: "10:30", category: "Veterinar", description: "Redni pregled pri dr. Kovač." },
+      { id: "demo-event-2", title: "Večerja za obletnico", date: dateOffset(5), time: "19:00", category: "Najino", description: "Miza pri oknu v najini najljubši restavraciji." },
+      { id: "demo-event-3", title: "Ampula proti bolham", date: dateOffset(9), time: "09:00", category: "Loki", description: "Naslednji odmerek zaščite." },
+    ],
+    inventory: [
+      { id: "demo-stock-1", name: "Suha hrana", category: "Hrana", quantity: 2, unit: "kg", lowAt: 1 },
+      { id: "demo-stock-2", name: "Mačji pesek", category: "Pesek", quantity: 1, unit: "vreča", lowAt: 2 },
+      { id: "demo-stock-3", name: "Lososovi priboljški", category: "Priboljški", quantity: 3, unit: "paket", lowAt: 1 },
+    ],
+    health: [
+      { id: "demo-health-1", title: "Zaščita proti bolham in klopom", type: "Ampula", date: dateOffset(-20), nextDate: dateOffset(9), notes: "Odmerek za 4–8 kg." },
+      { id: "demo-health-2", title: "Cepljenje", type: "Cepljenje", date: dateOffset(-160), nextDate: dateOffset(72), notes: "Osvežitveno cepljenje." },
+    ],
+    shopping: [
+      { id: "demo-shop-1", name: "Ovseno mleko", category: "Živila", quantity: 2, unit: "kos", addedBy: "Ana", purchased: false, purchasedBy: "" },
+      { id: "demo-shop-2", name: "Mačji pesek", category: "Loki", quantity: 1, unit: "vreča", addedBy: "Luka", purchased: false, purchasedBy: "" },
+      { id: "demo-shop-3", name: "Večnamensko čistilo", category: "Gospodinjstvo", quantity: 1, unit: "kos", addedBy: "Ana", purchased: true, purchasedBy: "Luka" },
+      { id: "demo-shop-4", name: "Limone", category: "Živila", quantity: 4, unit: "kos", addedBy: "Luka", purchased: false, purchasedBy: "" },
+    ],
+    expenses: [
+      { id: "demo-expense-1", description: "Tedenski nakup", amount: 48.6, date: dateOffset(-1), category: "Živila", payer: "Ana", split: "equal", shareA: 50, shareB: 50 },
+      { id: "demo-expense-2", description: "Veterinar — pregled", amount: 42, date: dateOffset(-4), category: "Loki", payer: "Luka", split: "equal", shareA: 50, shareB: 50 },
+      { id: "demo-expense-3", description: "Večerja", amount: 36.5, date: dateOffset(-8), category: "Zunaj", payer: "Ana", split: "custom", shareA: 60, shareB: 40 },
+      { id: "demo-expense-4", description: "Sveče in milo", amount: 18.9, date: dateOffset(-11), category: "Gospodinjstvo", payer: "Luka", split: "equal", shareA: 50, shareB: 50 },
+    ],
+    messages: [
+      { id: "demo-note-1", title: "Odpri, ko boš pogrešal dom", openWhen: "imaš dolg dan", body: "Doma te čakata večerja in en zelo glasen mačji pozdrav. Komaj čakam, da prideš.", open: false },
+    ],
+    wishes: [
+      { id: "demo-wish-1", title: "Vikend v gorah", note: "Ko se malo otopli", done: false },
+      { id: "demo-wish-2", title: "Narediti album za Loki", note: "Zbrati vse njegove najboljše poze", done: true },
+      { id: "demo-wish-3", title: "Poskusiti novo testeninsko omako", note: "", done: false },
+    ],
+  };
+}
+
+function makeEmptyState() {
+  return {
+    names: ["Ti", "Tvoja oseba"], albums: [...memoryAlbums], memories: [], events: [],
+    inventory: [], health: [], shopping: [], expenses: [], messages: [], wishes: [],
+  };
+}
+
+function normalizeState(input, base = makeEmptyState()) {
+  const normalized = { ...clone(base), ...(input || {}) };
+  for (const key of ["names", "albums", "memories", "events", "inventory", "health", "shopping", "expenses", "messages", "wishes"]) {
+    if (!Array.isArray(normalized[key])) normalized[key] = clone(base[key] || []);
+  }
+  if (normalized.names.length < 2) normalized.names = [...normalized.names, "Tvoja oseba"];
+  return normalized;
+}
+
+let state = makeDemoState();
 let activePage = "home";
 let activeAlbum = "Vsi spomini";
+let shoppingFilter = "Vsi";
+let currentMode = "";
+let currentUserName = "";
+let supabaseClient = null;
+let cloudHouseholdId = "";
+let cloudUserId = "";
+let realtimeChannel = null;
+let photoUrls = {};
 let toastTimer;
+let authMode = "login";
 
-function loadState() {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (!stored) return structuredClone(defaultState);
-    const parsed = JSON.parse(stored);
-    return {
-      ...structuredClone(defaultState),
-      ...parsed,
-      names: Array.isArray(parsed.names) ? parsed.names : defaultState.names,
-      memories: Array.isArray(parsed.memories) ? parsed.memories : [],
-      messages: Array.isArray(parsed.messages) ? parsed.messages : [],
-      wishes: Array.isArray(parsed.wishes) ? parsed.wishes : [],
-    };
-  } catch (error) {
-    console.error("Shranjeni podatki niso berljivi:", error);
-    window.addEventListener("DOMContentLoaded", () => showToast("Shranjeni podatki se niso mogli naložiti. Osveži stran ali preveri prostor v brskalniku."));
-    return structuredClone(defaultState);
-  }
-}
-
-function saveState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    return true;
-  } catch (error) {
-    console.error("Podatkov ni bilo mogoče shraniti:", error);
-    showToast("Shranjevanje ni uspelo. Morda je v brskalniku zmanjkalo prostora.");
-    return false;
-  }
-}
-
-function escapeHTML(value = "") {
-  return String(value).replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[character]);
-}
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (character) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+})[character]);
 
 function formatDate(value, options = { day: "numeric", month: "long", year: "numeric" }) {
   if (!value) return "";
@@ -63,191 +115,639 @@ function formatDate(value, options = { day: "numeric", month: "long", year: "num
   return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("sl-SI", options).format(date);
 }
 
-function daysTogether() {
-  if (!state.togetherSince) return null;
-  const start = new Date(`${state.togetherSince}T00:00:00`);
-  if (Number.isNaN(start.getTime())) return null;
-  return Math.max(0, Math.floor((new Date().setHours(0, 0, 0, 0) - start.getTime()) / 86400000));
+function money(value) {
+  return new Intl.NumberFormat("sl-SI", { style: "currency", currency: "EUR" }).format(Number(value) || 0);
 }
 
 function showToast(message) {
-  const toast = document.querySelector("#toast");
-  if (!toast) return;
+  const toast = $("#toast");
   toast.textContent = message;
   toast.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 3400);
+}
+
+function localStateFromStorage() {
+  const base = makeDemoState();
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (!stored) return base;
+    const previous = JSON.parse(stored);
+    const migrated = normalizeState(previous, base);
+    if (Array.isArray(previous.memories) && previous.memories.length) migrated.memories = previous.memories;
+    if (Array.isArray(previous.messages) && previous.messages.length) migrated.messages = previous.messages;
+    if (Array.isArray(previous.wishes) && previous.wishes.length) migrated.wishes = previous.wishes;
+    return migrated;
+  } catch (error) {
+    console.error("Shranjeni demo podatki niso berljivi:", error);
+    showToast("Demo podatkov ni bilo mogoče prebrati; prikazani so vzorčni podatki.");
+    return base;
+  }
+}
+
+function stateForCloud() {
+  const result = clone(state);
+  result.memories = result.memories.map((memory) => {
+    if (!memory.imagePath) return memory;
+    const { image, ...savedMemory } = memory;
+    return savedMemory;
+  });
+  return result;
+}
+
+async function persistState() {
+  if (currentMode === "demo") {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      $("#sync-state").textContent = "Demo · samo ta brskalnik";
+      return true;
+    } catch (error) {
+      console.error("Demo podatkov ni bilo mogoče shraniti:", error);
+      showToast("Shranjevanje ni uspelo. Morda je v brskalniku zmanjkalo prostora.");
+      return false;
+    }
+  }
+  if (currentMode !== "cloud" || !cloudHouseholdId) return false;
+  $("#sync-state").textContent = "Sinhroniziram …";
+  const { error } = await supabaseClient.from("household_state")
+    .update({ data: stateForCloud(), updated_by: cloudUserId, updated_at: new Date().toISOString() })
+    .eq("household_id", cloudHouseholdId);
+  if (error) {
+    console.error("Skupnih podatkov ni bilo mogoče sinhronizirati:", error);
+    $("#sync-state").textContent = "Sinhronizacija ni uspela";
+    showToast(`Shranjevanje v Supabase ni uspelo: ${error.message}`);
+    return false;
+  }
+  $("#sync-state").textContent = "Sinhronizirano";
+  return true;
+}
+
+async function commitState(change, successMessage) {
+  const previous = clone(state);
+  change();
+  const saved = await persistState();
+  if (!saved) state = previous;
+  else if (successMessage) showToast(successMessage);
+  await signPhotoUrls();
+  renderPage();
 }
 
 function setPage(page) {
   if (!pageNames[page]) return;
   activePage = page;
-  document.querySelectorAll("[data-page]").forEach((button) => {
-    button.classList.toggle("active", button.dataset.page === page);
-  });
-  document.querySelector("#page-label").textContent = pageNames[page];
+  $$("[data-page]").forEach((button) => button.classList.toggle("active", button.dataset.page === page));
+  $("#page-label").textContent = pageNames[page];
   renderPage();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function renderPage() {
-  const content = document.querySelector("#page-content");
-  const pages = {
+  const renderers = {
     home: renderHome,
     memories: renderMemories,
-    love: renderLove,
-    explore: renderExplore,
-    us: renderUs,
+    loki: renderLoki,
+    shopping: renderShopping,
+    expenses: renderExpenses,
+    calendar: renderCalendar,
   };
-  content.innerHTML = pages[activePage]();
+  $("#page-content").innerHTML = renderers[activePage]();
+}
+
+function sectionHeading(eyebrow, title, description, action = "") {
+  return `<section class="page-heading"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p>${description}</p></div>${action}</section>`;
+}
+
+function buttonAction(action, label, style = "button-quiet", extra = "") {
+  return `<button class="button ${style} button-small" data-action="${action}" ${extra}>${label}</button>`;
+}
+
+function catDrawing() {
+  return `<svg class="loki-art" viewBox="0 0 300 260" role="img" aria-label="Ilustracija črnega mačka Lokija">
+    <ellipse cx="149" cy="231" rx="90" ry="15" fill="#0f0f0f" opacity=".34"/>
+    <path class="cat-tail" d="M206 188c49 8 54 46 27 48-18 1-17-16-2-17" fill="none" stroke="#111" stroke-width="17" stroke-linecap="round"/>
+    <path d="M72 120 78 54l53 39m43-1 48-43 7 73" fill="#080909" stroke="#090a0a" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M88 91 83 68l29 22m74-2 26-25 3 28" fill="#4a4135"/>
+    <ellipse cx="151" cy="180" rx="82" ry="67" fill="#101111"/>
+    <ellipse cx="153" cy="119" rx="70" ry="63" fill="#111212"/>
+    <path d="M107 127c13-9 25-8 36 0m18 0c12-8 24-9 37 0" fill="none" stroke="#bfae86" stroke-width="5" stroke-linecap="round"/>
+    <ellipse class="cat-eye" cx="127" cy="128" rx="4" ry="8" fill="#d5c596"/>
+    <ellipse class="cat-eye" cx="179" cy="128" rx="4" ry="8" fill="#d5c596"/>
+    <path d="m148 143 7 0-3.5 5z" fill="#9f827b"/>
+    <path d="M152 148c-5 8-11 8-15 4m15-4c5 8 11 8 15 4" fill="none" stroke="#8d7b70" stroke-width="2" stroke-linecap="round"/>
+    <path d="M100 149 64 144m38 12-36 4m134-11 36-5m-38 17 36 4" fill="none" stroke="#81786a" stroke-width="2" stroke-linecap="round"/>
+    <path d="M114 187c5 21 21 31 37 31s31-10 36-31" fill="#171818"/>
+    <circle cx="221" cy="92" r="3" fill="#d9c79d"/><circle cx="236" cy="104" r="2" fill="#d9c79d"/>
+  </svg>`;
+}
+
+function lokiWidget() {
+  return `<div class="loki-illustration">${catDrawing()}<span class="loki-name-tag">Loki <span>●</span></span></div>`;
+}
+
+function upcomingEvents(limit = 3) {
+  const today = dateOffset(0);
+  return state.events.filter((item) => item.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, limit);
+}
+
+function upcomingCare(limit = 3) {
+  const today = dateOffset(0);
+  return state.health.filter((item) => item.nextDate && item.nextDate >= today)
+    .sort((a, b) => a.nextDate.localeCompare(b.nextDate)).slice(0, limit);
 }
 
 function renderHome() {
-  const days = daysTogether();
-  const featured = getDailyMemory();
-  const done = state.wishes.filter((wish) => wish.done).length;
-  const couple = state.names.map(escapeHTML).join(" &amp; ");
-  const photo = featured
-    ? `<img src="${featured.image}" alt="${escapeHTML(featured.caption)}" />`
-    : `<div class="photo-placeholder"><div><span>♡</span>Dodaj vajino najljubšo<br />fotografijo</div></div>`;
-
+  const upcoming = upcomingEvents();
+  const lowStock = state.inventory.filter((item) => Number(item.quantity) <= Number(item.lowAt));
+  const latestMemories = [...state.memories].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
+  const pending = state.shopping.filter((item) => !item.purchased);
+  const wishes = state.wishes;
+  const notes = [...state.messages].reverse();
   return `
-    <section class="greeting-row">
-      <div><p class="eyebrow">VAJIN MAJHEN KOTIČEK NA SPLETU</p><h1>Živjo, zaljubljenca <span style="color:var(--rose)">♡</span></h1><p>Še en dan, ki ga pišeta skupaj.</p></div>
-      <button class="button button-primary" data-action="new-memory">＋ Dodaj spomin</button>
+    <section class="welcome-row">
+      <div><p class="eyebrow">VAJIN SKUPNI PROSTOR</p><h1>Dobro jutro, ${escapeHTML(currentUserName || "vidva")}.</h1><p>Vse, kar je pomembno vajinemu malemu svetu.</p></div>
+      <button class="button button-primary" data-action="quick-add">＋ Hitri dodaj</button>
     </section>
-    <section class="hero-card">
-      <div class="hero-copy">
-        <p class="eyebrow">NAJINA ZGODBA</p>
-        <h2>${couple}</h2>
-        <p>${days === null ? "Dodajta vajin poseben datum in začnita šteti skupne dni." : `Vsak dan je lepši, ker ga živita skupaj. Vajina zgodba traja že ${days.toLocaleString("sl-SI")} dni.`}</p>
-        <div class="hero-date"><span>♡</span>${state.togetherSince ? `Skupaj od ${formatDate(state.togetherSince)}` : "Vajina zgodba se začne tukaj"}</div>
-      </div>
-      <div class="hero-photo">${photo}<button class="button button-small button-soft photo-picker" data-action="new-memory">${featured ? "＋ Nov spomin" : "＋ Dodaj fotografijo"}</button></div>
+    <section class="home-hero">
+      <div class="hero-copy"><span class="eyebrow">DOMA JE TAM, KJER JE LOKI</span><h2>Vajin svet,<br />v svojem ritmu.</h2><p>Majhni opravki, skupni načrti in trenutki, ki jih želite obdržati.</p><div class="hero-actions"><button class="button button-primary button-small" data-page="calendar">Poglej vajin teden <span>→</span></button><span class="privacy-indicator"><i></i>${currentMode === "cloud" ? "Zasebno · sinhronizirano" : "Demo · samo ta brskalnik"}</span></div></div>
+      ${lokiWidget()}
     </section>
-    <section class="section-heading"><div><h2>Vaš mali svet v številkah</h2><p>Vse lepo, kar nabirata skupaj.</p></div></section>
-    <section class="stats-grid">
-      <article class="stat-card"><span class="stat-icon">♡</span><div><strong class="stat-value">${days === null ? "—" : days.toLocaleString("sl-SI")}</strong><span class="stat-label">dni skupaj</span></div></article>
-      <article class="stat-card"><span class="stat-icon sage">▧</span><div><strong class="stat-value">${state.memories.length}</strong><span class="stat-label">shranjenih spominov</span></div></article>
-      <article class="stat-card"><span class="stat-icon sand">✧</span><div><strong class="stat-value">${done}/${state.wishes.length}</strong><span class="stat-label">uresničenih želja</span></div></article>
+    <section class="dashboard-grid">
+      <article class="panel agenda-panel"><div class="panel-heading"><div><span class="eyebrow">NA SPREGLED</span><h2>Prihaja</h2></div><button class="text-button" data-page="calendar">Koledar →</button></div>
+        ${upcoming.length ? `<div class="agenda-list">${upcoming.map(eventCard).join("")}</div>` : `<div class="empty-inline">Za zdaj ni prihajajočih dogodkov. <button class="text-button" data-action="new-event">Dodaj dogodek</button></div>`}
+      </article>
+      <article class="panel loki-panel"><div class="panel-heading"><div><span class="eyebrow">MAČJI OPRAVKI</span><h2>Loki</h2></div><button class="text-button" data-page="loki">Odpri profil →</button></div>
+        ${lowStock.length ? `<div class="warning-banner"><span>!</span><div><strong>Čas je za zalogo</strong><small>${lowStock.map((item) => escapeHTML(item.name)).join(" · ")}</small></div></div>` : `<div class="good-banner"><span>✓</span><div><strong>Zaloge so v redu</strong><small>Loki ima vse, kar potrebuje.</small></div></div>`}
+        ${upcomingCare(1).map((record) => `<div class="care-reminder"><span class="reminder-dot"></span><div><strong>${escapeHTML(record.title)}</strong><small>${formatDate(record.nextDate)} · ${escapeHTML(record.type)}</small></div></div>`).join("")}
+      </article>
+      <article class="panel memory-panel"><div class="panel-heading"><div><span class="eyebrow">UJETI TRENUTKI</span><h2>Nedavni spomini</h2></div><button class="text-button" data-page="memories">Vsi spomini →</button></div>
+        ${latestMemories.length ? `<div class="mini-memory-grid">${latestMemories.map((memory) => `<button class="mini-memory" data-page="memories"><img src="${memoryImage(memory)}" alt="${escapeHTML(memory.caption)}" /><span><strong>${escapeHTML(memory.caption)}</strong><small>${formatDate(memory.date, { day: "numeric", month: "short" })}</small></span></button>`).join("")}</div>` : `<div class="empty-inline">Prvi spomin vaju še čaka. <button class="text-button" data-action="new-memory">Dodaj fotografijo</button></div>`}
+      </article>
+      <article class="panel shopping-panel"><div class="panel-heading"><div><span class="eyebrow">SKUPNI SEZNAM</span><h2>Za v trgovino <span class="count-badge">${pending.length}</span></h2></div><button class="text-button" data-page="shopping">Seznam →</button></div>
+        ${pending.length ? `<div class="home-shopping-list">${pending.slice(0, 4).map((item) => `<div class="home-shopping-row"><span class="tiny-check"></span><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(`${item.quantity} ${item.unit || "kos"}`)}</small></div>`).join("")}</div>` : `<div class="empty-inline">Seznam je prazen. <button class="text-button" data-action="new-shopping">Dodaj izdelek</button></div>`}
+      </article>
     </section>
-    <section class="section-heading"><div><h2>Spomin dneva</h2><p>Majhen trenutek, ki si zasluži še en pogled.</p></div><button class="text-button" data-page="memories">Vsi spomini →</button></section>
-    ${featured ? `<article class="memory-feature"><img src="${featured.image}" alt="${escapeHTML(featured.caption)}" /><div class="memory-feature-copy"><small>♡ ${formatDate(featured.date, { day: "numeric", month: "long" })}</small><strong>${escapeHTML(featured.caption)}</strong><span>${escapeHTML(featured.album)}</span></div></article>` : `<div class="empty-memory"><p>Ko shranita prvi skupni trenutek, se bo tukaj pojavil vajin spomin dneva.</p><button class="button button-small button-quiet" data-action="new-memory">Dodaj prvi spomin</button></div>`}
-  `;
+    <section class="extras-grid">
+      <article class="panel small-panel"><div class="panel-heading"><div><span class="eyebrow">KO SE TI ZAHOTI</span><h2>Skupni načrti</h2></div><button class="text-button" data-action="new-wish">＋ Dodaj</button></div>
+        ${wishes.length ? wishes.map((wish) => `<div class="legacy-row"><button class="legacy-toggle" data-action="toggle-wish" data-id="${wish.id}"><span class="wish-marker ${wish.done ? "done" : ""}">${wish.done ? "✓" : ""}</span><span><strong>${escapeHTML(wish.title)}</strong><small>${wish.done ? "Opravljeno" : escapeHTML(wish.note || "Na seznamu želja")}</small></span></button><button class="icon-button row-delete" data-action="delete-wish" data-id="${wish.id}" aria-label="Odstrani načrt">×</button></div>`).join("") : `<div class="empty-inline">Dodajta nekaj, kar bi rada doživela. <button class="text-button" data-action="new-wish">Dodaj načrt</button></div>`}
+      </article>
+      <article class="panel small-panel"><div class="panel-heading"><div><span class="eyebrow">MAJHNA POZORNOST</span><h2>Sporočilca</h2></div><button class="text-button" data-action="new-note">＋ Napiši</button></div>
+        ${notes.length ? notes.map((note) => `<button class="legacy-note" data-action="toggle-note" data-id="${note.id}"><span class="note-icon">↗</span><span><strong>${escapeHTML(note.title)}</strong><small>${note.open ? escapeHTML(note.body) : `Odpri, ko ${escapeHTML(note.openWhen)}`}</small></span></button>`).join("") : `<div class="empty-inline">Shrani nekaj lepih besed za pozneje. <button class="text-button" data-action="new-note">Napiši sporočilce</button></div>`}
+      </article>
+    </section>`;
 }
 
-function getDailyMemory() {
-  if (!state.memories.length) return null;
-  const dayNumber = Math.floor(Date.now() / 86400000);
-  return state.memories[dayNumber % state.memories.length];
+function eventCard(event) {
+  const date = new Date(`${event.date}T12:00:00`);
+  return `<div class="agenda-item"><div class="date-tile"><strong>${new Intl.DateTimeFormat("sl-SI", { day: "2-digit" }).format(date)}</strong><small>${new Intl.DateTimeFormat("sl-SI", { month: "short" }).format(date)}</small></div><div class="agenda-copy"><strong>${escapeHTML(event.title)}</strong><small>${escapeHTML(event.category)}${event.time ? ` · ${escapeHTML(event.time)}` : ""}</small></div><span class="agenda-dot ${event.category.toLowerCase().includes("loki") || event.category === "Veterinar" ? "dot-olive" : ""}"></span></div>`;
+}
+
+function memoryImage(memory) {
+  return memory.imagePath ? (photoUrls[memory.imagePath] || "") : (memory.image || "");
 }
 
 function renderMemories() {
-  const albums = ["Vsi spomini", "Priljubljeni", ...new Set(state.memories.map((memory) => memory.album))];
+  const albums = ["Vsi spomini", "Priljubljeni", ...new Set([...(state.albums || []), ...state.memories.map((memory) => memory.album)])];
   const filtered = state.memories.filter((memory) => activeAlbum === "Vsi spomini"
     || (activeAlbum === "Priljubljeni" ? memory.favorite : memory.album === activeAlbum));
-  const chips = albums.map((album) => `<button class="filter-chip ${activeAlbum === album ? "active" : ""}" data-album="${escapeHTML(album)}">${escapeHTML(album)}</button>`).join("");
-  return `
-    <section class="page-heading"><div><p class="eyebrow">VAJINI TRENUTKI, SHRANJENI ZA VEDNO</p><h1>Spomini <span style="color:var(--rose)">♡</span></h1><p>Vsaka fotografija je košček vajine zgodbe.</p></div><button class="button button-primary" data-action="new-memory">＋ Dodaj spomin</button></section>
-    <div class="album-filters">${chips}</div>
-    ${filtered.length ? `<section class="memory-grid">${filtered.map(renderMemoryCard).join("")}</section>` : `<div class="empty-state"><span>♡</span>${state.memories.length ? "V tem albumu še ni spominov." : "V galeriji še ni fotografij. Shranita prvi skupni trenutek."}<br /><button class="button button-small button-soft" style="margin-top:13px" data-action="new-memory">Dodaj spomin</button></div>`}
-  `;
+  const photos = [...filtered].sort((a, b) => b.date.localeCompare(a.date));
+  return `${sectionHeading("VAJINI TRENUTKI", "Spomini", "Fotografije, datumi in drobni detajli, ki jih je lepo obdržati.", `${buttonAction("new-album", "＋ Nov album")} <button class="button button-primary button-small" data-action="new-memory">＋ Dodaj spomin</button>`)}
+    <div class="filter-row">${albums.map((album) => `<button class="filter-chip ${activeAlbum === album ? "active" : ""}" data-album="${escapeHTML(album)}">${escapeHTML(album)}</button>`).join("")}</div>
+    ${photos.length ? `<section class="memory-grid">${photos.map((memory) => `<article class="memory-card"><img src="${escapeHTML(memoryImage(memory))}" alt="${escapeHTML(memory.caption)}" /><div class="memory-card-body"><div class="memory-card-top"><div><h3>${escapeHTML(memory.caption)}</h3><time>${formatDate(memory.date)}</time></div><button class="heart-button ${memory.favorite ? "liked" : ""}" data-action="toggle-favorite" data-id="${memory.id}" aria-label="${memory.favorite ? "Odstrani iz priljubljenih" : "Dodaj med priljubljene"}">${memory.favorite ? "★" : "☆"}</button></div>${memory.description ? `<p class="memory-description">${escapeHTML(memory.description)}</p>` : ""}<span class="album-tag">${escapeHTML(memory.album)}</span><form class="comment-form" data-memory-id="${memory.id}"><input name="comment" maxlength="120" placeholder="Dodaj komentar ..." aria-label="Komentar" required /><button aria-label="Pošlji komentar">↗</button></form>${memory.comments?.length ? `<div class="comment-list">${memory.comments.map((comment) => `<p>${escapeHTML(comment)}</p>`).join("")}</div>` : ""}</div></article>`).join("")}</section>` : `<div class="empty-state"><span>▧</span>${state.memories.length ? "V tem albumu še ni fotografij." : "Tukaj se bo počasi nabrala vajina zgodba."}<br /><button class="button button-small button-soft" style="margin-top:13px" data-action="new-memory">Dodaj prvi spomin</button></div>`}
+    <section class="timeline-section"><div class="panel-heading"><div><span class="eyebrow">S SKUPNIMI DATUMI</span><h2>Časovnica</h2></div></div>${photos.length ? `<div class="timeline">${photos.map((memory) => `<div class="timeline-item"><span class="timeline-marker"></span><time>${formatDate(memory.date, { day: "numeric", month: "long", year: "numeric" })}</time><strong>${escapeHTML(memory.caption)}</strong><small>${escapeHTML(memory.album)}</small></div>`).join("")}</div>` : `<p class="muted-copy">Dodajta fotografijo in začnita graditi časovnico.</p>`}</section>`;
 }
 
-function renderMemoryCard(memory) {
-  const comments = (memory.comments || []).map((comment) => `<div>♡ ${escapeHTML(comment)}</div>`).join("");
-  return `<article class="memory-card">
-    <img src="${memory.image}" alt="${escapeHTML(memory.caption)}" />
-    <div class="memory-card-body">
-      <div class="memory-card-top"><div><h3>${escapeHTML(memory.caption)}</h3><time>${formatDate(memory.date)}</time></div><button class="heart-button ${memory.favorite ? "liked" : ""}" data-action="toggle-favorite" data-id="${memory.id}" aria-label="${memory.favorite ? "Odstrani iz priljubljenih" : "Dodaj med priljubljene"}">${memory.favorite ? "♥" : "♡"}</button></div>
-      <span class="album-tag">${escapeHTML(memory.album)}</span>
-      <form class="comment-form" data-memory-id="${memory.id}"><input name="comment" maxlength="120" placeholder="Dodaj komentar ..." aria-label="Komentar" required /><button aria-label="Pošlji komentar">↗</button></form>
-      ${comments ? `<div class="comment-list">${comments}</div>` : ""}
-    </div>
-  </article>`;
-}
-
-function renderLove() {
-  const messages = [...state.messages].reverse();
-  return `
-    <section class="page-heading"><div><p class="eyebrow">NEKAJ LEPEGA SAMO ZA VAJU</p><h1>Sporočilca <span style="color:var(--rose)">♡</span></h1><p>Majhne besede, ki polepšajo čisto navaden dan.</p></div><button class="button button-primary" data-action="new-message">＋ Napiši sporočilo</button></section>
-    ${messages.length ? `<section class="message-list">${messages.map((message) => `<article class="message-card"><span class="message-icon">✉</span><div><h3>${escapeHTML(message.title)}</h3><p>Odpri, ko ${escapeHTML(message.openWhen)}</p>${message.open ? `<p class="message-body">${escapeHTML(message.body)}</p>` : ""}</div><button class="button button-small ${message.open ? "button-quiet" : "message-lock"}" data-action="toggle-message" data-id="${message.id}">${message.open ? "Zapri" : "♡ Odpri"}</button></article>`).join("")}</section>` : `<div class="empty-state"><span>✉</span>Prvo sporočilce lahko počaka na poseben trenutek.<br />Napiši nekaj, kar bo tvoji osebi polepšalo dan.<br /><button class="button button-small button-soft" style="margin-top:13px" data-action="new-message">Napiši prvo sporočilo</button></div>`}
-  `;
-}
-
-function renderExplore() {
-  const completed = state.wishes.filter((wish) => wish.done).length;
-  const total = state.wishes.length;
-  const progress = total ? Math.round((completed / total) * 100) : 0;
-  return `
-    <section class="page-heading"><div><p class="eyebrow">VSE, KAR ŠE ŽELITA DOŽIVETI</p><h1>Najini načrti <span style="color:var(--rose)">✧</span></h1><p>Velike pustolovščine in čisto majhne želje.</p></div><button class="button button-primary" data-action="new-wish">＋ Dodaj željo</button></section>
-    <section class="wish-progress"><div class="progress-label"><span>Vajin seznam dogodivščin</span><strong>${completed} od ${total} uresničenih</strong></div><div class="progress-track"><div class="progress-fill" style="width:${progress}%"></div></div></section>
-    ${total ? `<section class="wish-list">${state.wishes.map((wish) => `<article class="wish-card ${wish.done ? "done" : ""}"><button class="wish-check ${wish.done ? "done" : ""}" data-action="toggle-wish" data-id="${wish.id}" aria-label="${wish.done ? "Označi kot nedokončano" : "Označi kot opravljeno"}">${wish.done ? "✓" : ""}</button><div class="wish-copy"><strong>${escapeHTML(wish.title)}</strong>${wish.note ? `<small>${escapeHTML(wish.note)}</small>` : ""}</div><button class="delete-wish" data-action="delete-wish" data-id="${wish.id}" aria-label="Odstrani željo">×</button></article>`).join("")}</section>` : `<div class="empty-state"><span>✧</span>Kam bi šla skupaj? Dodajta prvo željo na seznam.<br /><button class="button button-small button-soft" style="margin-top:13px" data-action="new-wish">Dodaj prvo željo</button></div>`}
-  `;
-}
-
-function renderUs() {
-  const days = daysTogether();
-  return `
-    <section class="page-heading"><div><p class="eyebrow">VAJIN PROSTOR, VAJINA PRAVILA</p><h1>Midva <span style="color:var(--rose)">♡</span></h1><p>Prilagodita svoj kotiček in praznujta vajino zgodbo.</p></div></section>
-    <section class="us-grid">
-      <article class="us-card"><h2>Vajina zgodba</h2><p>Shrani imeni in datum, ko se je začela vajina skupna pot.</p>
-        <form id="profile-form" class="profile-form">
-          <label>Tvoje ime<input name="name1" maxlength="30" value="${escapeHTML(state.names[0] || "")}" placeholder="Na primer: Ana" required /></label>
-          <label>Ime tvoje osebe<input name="name2" maxlength="30" value="${escapeHTML(state.names[1] || "")}" placeholder="Na primer: Luka" required /></label>
-          <label>Skupaj od<input name="togetherSince" type="date" value="${escapeHTML(state.togetherSince)}" /></label>
-          <button class="button button-primary" type="submit">Shrani spremembe <span>♡</span></button>
-        </form>
+function renderLoki() {
+  const low = state.inventory.filter((item) => Number(item.quantity) <= Number(item.lowAt));
+  const health = [...state.health].sort((a, b) => b.date.localeCompare(a.date));
+  const care = upcomingCare(6);
+  return `${sectionHeading("NAŠ ČRNODLAKI CIMR", "Loki", "Njegova zaloga, zdravje in vsi pomembni mačji opravki.", `<button class="button button-quiet button-small" data-action="new-health">＋ Zdravstveni zapis</button> <button class="button button-primary button-small" data-action="new-inventory">＋ Dodaj zalogo</button>`)}
+    <section class="loki-summary"><div class="loki-summary-art">${catDrawing()}</div><div><span class="eyebrow">URADNI NADZORNIK DOMA</span><h2>Loki</h2><p>Črni kožuh, velika osebnost in zelo jasna mnenja o večerji.</p><div class="loki-pills"><span>● Notranji maček</span><span>● Kralj kavča</span></div></div><div class="loki-summary-stat"><strong>${state.inventory.length}</strong><small>zalogovanih izdelkov</small><strong>${health.length}</strong><small>zdravstvenih zapisov</small></div></section>
+    <section class="dashboard-grid loki-dashboard">
+      <article class="panel"><div class="panel-heading"><div><span class="eyebrow">HRANA IN POTREBŠČINE</span><h2>Zaloga <span class="count-badge">${low.length} nizko</span></h2></div><button class="text-button" data-action="new-inventory">＋ Dodaj</button></div>
+        ${state.inventory.length ? `<div class="inventory-list">${state.inventory.map((item) => `<div class="inventory-row"><span class="inventory-icon">${item.category === "Pesek" ? "◌" : item.category === "Priboljški" ? "✳" : "◍"}</span><div class="inventory-copy"><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.category)}</small></div><strong class="stock-amount ${Number(item.quantity) <= Number(item.lowAt) ? "stock-low" : ""}">${escapeHTML(item.quantity)} <small>${escapeHTML(item.unit)}</small></strong><button class="icon-button row-delete" data-action="delete-inventory" data-id="${item.id}" aria-label="Odstrani zalogo">×</button></div>`).join("")}</div>` : `<div class="empty-inline">Dodajta hrano, pesek in priboljške za Loki.</div>`}
       </article>
-      <article class="us-card"><h2>Majhni razlogi za praznovanje</h2><p>Vsak skupni dan je vreden majhnega nasmeha.</p>
-        <div class="couple-stat"><span class="stat-icon">♡</span><div><strong>${days === null ? "Začnita šteti" : `${days.toLocaleString("sl-SI")} dni`}</strong><span>${state.togetherSince ? `vajine zgodbe · od ${formatDate(state.togetherSince)}` : "Dodajta vajin poseben datum"}</span></div></div>
-        <div class="sync-notice"><strong>O vajinih podatkih</strong><br />Trenutna različica shranjuje fotografije in sporočila samo v tem brskalniku. Za zasebno skupno uporabo in sinhronizacijo med napravama bo treba dodati prijavo in podatkovno zbirko.</div>
+      <article class="panel"><div class="panel-heading"><div><span class="eyebrow">OPOMNIKI</span><h2>Prihaja</h2></div><button class="text-button" data-action="new-health">＋ Dodaj</button></div>
+        ${care.length ? `<div class="care-list">${care.map((record) => `<div class="care-reminder care-card"><span class="reminder-dot"></span><div><strong>${escapeHTML(record.title)}</strong><small>${formatDate(record.nextDate)} · ${escapeHTML(record.type)}</small></div><button class="icon-button row-delete" data-action="delete-health" data-id="${record.id}" aria-label="Odstrani opomnik">×</button></div>`).join("")}</div>` : `<div class="empty-inline">Ni načrtovanih obiskov ali zdravljenj.</div>`}
       </article>
     </section>
-  `;
+    <section class="panel table-panel"><div class="panel-heading"><div><span class="eyebrow">ZDRAVJE IN NEGA</span><h2>Zdravstveni zapisi</h2></div><button class="text-button" data-action="new-health">＋ Dodaj zapis</button></div>
+      ${health.length ? `<div class="health-list">${health.map((record) => `<article class="health-row"><span class="health-icon">${record.type === "Veterinar" ? "✚" : "◷"}</span><div><strong>${escapeHTML(record.title)}</strong><small>${escapeHTML(record.type)} · ${formatDate(record.date)}</small>${record.notes ? `<p>${escapeHTML(record.notes)}</p>` : ""}</div><div class="health-next">${record.nextDate ? `<small>NASLEDNJI OPOMNIK</small><strong>${formatDate(record.nextDate)}</strong>` : `<small>BREZ OPOMNIKA</small>`}</div></article>`).join("")}</div>` : `<div class="empty-inline">Dodajta cepljenja, ampule, zdravila ali obiske pri veterinarju.</div>`}
+    </section>`;
 }
 
-function openDialog(id) {
-  const dialog = document.getElementById(id);
-  if (id === "memory-dialog") {
-    const dateField = dialog.querySelector('[name="date"]');
-    dateField.value = new Date().toISOString().slice(0, 10);
-  }
-  if (typeof dialog.showModal === "function") dialog.showModal();
-  else showToast("Ta brskalnik ne podpira obrazcev v pojavnem oknu.");
+function renderShopping() {
+  const items = state.shopping.filter((item) => shoppingFilter === "Vsi" || item.category === shoppingFilter);
+  const openCount = state.shopping.filter((item) => !item.purchased).length;
+  return `${sectionHeading("NAJIN SKUPNI SEZNAM", "Nakupi", `${openCount} stvari čaka na naslednji obisk trgovine.`, `<button class="button button-primary button-small" data-action="new-shopping">＋ Dodaj izdelek</button>`)}
+    <div class="filter-row">${["Vsi", ...shoppingCategories].map((category) => `<button class="filter-chip ${shoppingFilter === category ? "active" : ""}" data-shopping-filter="${escapeHTML(category)}">${escapeHTML(category)}</button>`).join("")}</div>
+    <section class="panel shopping-list-panel"><div class="panel-heading"><div><span class="eyebrow">SKUPAJ V GOSPODINJSTVU</span><h2>Seznam <span class="count-badge">${openCount} odprtih</span></h2></div><span class="muted-copy">${state.shopping.length} izdelkov</span></div>
+      ${items.length ? `<div class="shopping-list">${items.map((item) => `<article class="shopping-row ${item.purchased ? "purchased" : ""}"><button class="check-button ${item.purchased ? "checked" : ""}" data-action="toggle-purchased" data-id="${item.id}" aria-label="${item.purchased ? "Označi kot potrebno" : "Označi kot kupljeno"}">${item.purchased ? "✓" : ""}</button><div class="shopping-item-copy"><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.category)} · dodal/-a ${escapeHTML(item.addedBy || "Vidva")}${item.purchasedBy ? ` · kupil/-a ${escapeHTML(item.purchasedBy)}` : ""}</small></div><span class="quantity-pill">${escapeHTML(item.quantity)} ${escapeHTML(item.unit || "kos")}</span><button class="icon-button row-delete" data-action="delete-shopping" data-id="${item.id}" aria-label="Odstrani izdelek">×</button></article>`).join("")}</div>` : `<div class="empty-state"><span>□</span>Za ta filter ni izdelkov.<br /><button class="button button-small button-soft" style="margin-top:13px" data-action="new-shopping">Dodaj na seznam</button></div>`}
+    </section>`;
 }
 
-function closeDialog(id) {
-  document.getElementById(id).close();
+function expenseMonth() {
+  const month = new Date().toISOString().slice(0, 7);
+  return state.expenses.filter((item) => item.date?.slice(0, 7) === month);
 }
 
-function createId() {
-  return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+function renderExpenses() {
+  const expenses = expenseMonth().sort((a, b) => b.date.localeCompare(a.date));
+  const total = expenses.reduce((sum, item) => sum + Number(item.amount), 0);
+  const byCategory = expenseCategories.map((category) => ({
+    category, total: expenses.filter((item) => item.category === category).reduce((sum, item) => sum + Number(item.amount), 0),
+  })).filter((item) => item.total > 0);
+  const paid = state.names.map((name) => ({ name, total: expenses.filter((item) => item.payer === name).reduce((sum, item) => sum + Number(item.amount), 0) }));
+  return `${sectionHeading("SKUPNI PRORAČUN", "Stroški", "Pregled vajinih skupnih izdatkov in mesečne porabe.", `<button class="button button-primary button-small" data-action="new-expense">＋ Zabeleži strošek</button>`)}
+    <section class="expense-overview">
+      <article class="expense-total panel"><span class="eyebrow">PORABA TA MESEC</span><strong>${money(total)}</strong><small>${expenses.length} zabeleženih ${expenses.length === 1 ? "strošek" : "stroškov"}</small><div class="expense-bars">${byCategory.map((item) => `<span style="width:${total ? Math.max(4, item.total / total * 100) : 0}%" title="${escapeHTML(item.category)} ${money(item.total)}"></span>`).join("") || '<span class="empty-bar"></span>'}</div><div class="bar-legend">${byCategory.map((item) => `<span><i></i>${escapeHTML(item.category)}</span>`).join("")}</div></article>
+      <article class="panel paid-panel"><div class="panel-heading"><div><span class="eyebrow">KDO JE PLAČAL</span><h2>Prispevki</h2></div></div>${paid.map((item, index) => `<div class="paid-person"><span class="avatar ${index ? "avatar-olive" : "avatar-sand"}">${escapeHTML(item.name.slice(0, 1).toUpperCase())}</span><div><strong>${escapeHTML(item.name)}</strong><small>Ta mesec</small></div><b>${money(item.total)}</b></div>`).join("")}</article>
+    </section>
+    <section class="panel table-panel"><div class="panel-heading"><div><span class="eyebrow">PODROBNOSTI</span><h2>Ta mesec</h2></div><span class="muted-copy">${new Intl.DateTimeFormat("sl-SI", { month: "long", year: "numeric" }).format(new Date())}</span></div>
+      ${expenses.length ? `<div class="expense-list">${expenses.map((item) => `<article class="expense-row"><span class="expense-icon">${item.category === "Loki" ? "✳" : item.category === "Živila" ? "◍" : "◫"}</span><div class="expense-copy"><strong>${escapeHTML(item.description)}</strong><small>${formatDate(item.date, { day: "numeric", month: "short" })} · ${escapeHTML(item.category)} · plačal/-a ${escapeHTML(item.payer)}</small><small>Delitev ${item.split === "custom" ? `${escapeHTML(item.shareA)}% / ${escapeHTML(item.shareB)}%` : "50% / 50%"}</small></div><strong class="expense-amount">${money(item.amount)}</strong><button class="icon-button row-delete" data-action="delete-expense" data-id="${item.id}" aria-label="Odstrani strošek">×</button></article>`).join("")}</div>` : `<div class="empty-inline">Ta mesec še ni stroškov. <button class="text-button" data-action="new-expense">Zabeleži prvega</button></div>`}
+    </section>`;
 }
 
-function resizeImage(file) {
+function renderCalendar() {
+  const reminders = state.health.filter((record) => record.nextDate >= dateOffset(0)).map((record) => ({
+    id: record.id,
+    title: record.title,
+    date: record.nextDate,
+    category: record.type === "Veterinar" ? "Veterinar" : "Loki",
+    description: record.notes,
+    isHealthReminder: true,
+  }));
+  const events = [...state.events, ...reminders].sort((a, b) => a.date.localeCompare(b.date));
+  const monthEvents = events.filter((event) => event.date?.slice(0, 7) === new Date().toISOString().slice(0, 7));
+  return `${sectionHeading("DATUMI ZA VAJU", "Koledar", "Dogodki, obletnice in vsi pomembni Loki-jevi obiski.", `<button class="button button-primary button-small" data-action="new-event">＋ Dodaj dogodek</button>`)}
+    <section class="calendar-summary"><div class="calendar-month-mark"><span>${new Intl.DateTimeFormat("sl-SI", { month: "short" }).format(new Date()).toUpperCase()}</span><strong>${new Date().getFullYear()}</strong></div><div><span class="eyebrow">TA MESEC</span><h2>${monthEvents.length} načrtovanih dogodkov</h2><p>Vajina skupna agenda, na enem mestu.</p></div><button class="button button-quiet button-small" data-action="new-event">＋ Nov dogodek</button></section>
+    <section class="panel table-panel"><div class="panel-heading"><div><span class="eyebrow">AGENDA</span><h2>Prihajajoči datumi</h2></div><button class="text-button" data-action="new-event">Dodaj datum →</button></div>
+      ${events.length ? `<div class="calendar-list">${events.map((event) => `<article class="calendar-row"><div class="calendar-date"><strong>${new Intl.DateTimeFormat("sl-SI", { day: "2-digit" }).format(new Date(`${event.date}T12:00:00`))}</strong><small>${new Intl.DateTimeFormat("sl-SI", { month: "short" }).format(new Date(`${event.date}T12:00:00`))}</small></div><span class="event-type ${event.category === "Veterinar" || event.category === "Loki" ? "event-loki" : ""}">${escapeHTML(event.category)}</span><div class="calendar-copy"><strong>${escapeHTML(event.title)}</strong><small>${escapeHTML(event.description || "")}</small></div><span class="calendar-time">${escapeHTML(event.time || "")}</span><button class="icon-button row-delete" data-action="${event.isHealthReminder ? "delete-health" : "delete-event"}" data-id="${event.id}" aria-label="Odstrani dogodek">×</button></article>`).join("")}</div>` : `<div class="empty-state"><span>▦</span>Koledar je še prazen.<br /><button class="button button-small button-soft" style="margin-top:13px" data-action="new-event">Dodaj prvi dogodek</button></div>`}
+    </section>`;
+}
+
+function showApp(mode, name) {
+  currentMode = mode;
+  currentUserName = name;
+  activePage = "home";
+  activeAlbum = "Vsi spomini";
+  $("#auth-screen").hidden = true;
+  $("#app-shell").hidden = false;
+  $("#active-profile").textContent = name;
+  $("#profile-avatar").textContent = name.slice(0, 1).toUpperCase();
+  $("#mode-label").textContent = mode === "cloud" ? "Povezan račun" : "Demo · samo ta brskalnik";
+  $("#sync-state").textContent = mode === "cloud" ? "Povezano" : "Demo · lokalno";
+  renderPage();
+}
+
+function showAuth() {
+  $("#app-shell").hidden = true;
+  $("#auth-screen").hidden = false;
+  $("#household-setup").hidden = true;
+  $("#invite-banner").hidden = true;
+  $$(".demo-users").forEach((element) => { element.hidden = false; });
+  $("#auth-form").hidden = !supabaseClient;
+  $("#auth-switch").hidden = !supabaseClient;
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const signup = mode === "signup";
+  $("#auth-title").textContent = signup ? "Ustvarita vajin račun." : "Dobrodošla nazaj.";
+  $("#auth-description").textContent = signup ? "Vsak od vaju ustvari svoj račun, nato se povežita v skupni prostor." : "Vajin mali svet, urejen na enem mestu.";
+  $("#auth-submit").innerHTML = signup ? "Ustvari račun <span>→</span>" : "Prijava <span>→</span>";
+  $("#auth-switch").innerHTML = signup
+    ? 'Že imata račun? <button type="button" data-auth-mode="login">Prijava</button>'
+    : 'Nimaš računa? <button type="button" data-auth-mode="signup">Ustvari račun</button>';
+}
+
+function loadSupabaseSdk() {
   return new Promise((resolve, reject) => {
-    if (!file.type.startsWith("image/")) {
-      reject(new Error("Izbrana datoteka ni fotografija."));
-      return;
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+    script.onload = resolve;
+    script.onerror = () => reject(new Error("Supabase odjemalnika ni bilo mogoče prenesti."));
+    document.head.append(script);
+  });
+}
+
+async function initialize() {
+  $("#today-label").textContent = new Intl.DateTimeFormat("sl-SI", { weekday: "short", day: "numeric", month: "short" }).format(new Date());
+  const config = window.OLW_SUPABASE_CONFIG || {};
+  const configured = Boolean(config.url && config.anonKey);
+  if (configured) {
+    try {
+      if (!window.supabase?.createClient) await loadSupabaseSdk();
+      if (!window.supabase?.createClient) throw new Error("Supabase odjemalnik ni na voljo.");
+      supabaseClient = window.supabase.createClient(config.url, config.anonKey);
+      $("#demo-notice").innerHTML = '<strong>Supabase je pripravljen.</strong> Prijava in skupni podatki so povezani.';
+      $("#demo-notice").classList.add("configured");
+      $("#auth-form").hidden = false;
+      $("#auth-switch").hidden = false;
+      $("#auth-footnote").textContent = "Demo računa ostaneta ločena od Supabase podatkov.";
+      const { data: { session }, error } = await supabaseClient.auth.getSession();
+      if (error) throw error;
+      if (session) {
+        await handleCloudSession(session);
+        return;
+      }
+    } catch (error) {
+      console.error("Supabase se ni mogel zagnati:", error);
+      $("#demo-notice").textContent = `Povezava s Supabase ni uspela: ${error.message}. Demo način je še vedno na voljo.`;
+      $("#demo-notice").classList.remove("configured");
     }
+  } else {
+    $("#demo-notice").innerHTML = configured
+      ? "<strong>Demo način.</strong> Supabase odjemalnik ni dosegljiv; za prijavo preveri internetno povezavo."
+      : "<strong>Demo način.</strong> Supabase še ni konfiguriran. Vzorčni podatki so shranjeni samo v tem brskalniku.";
+    $("#auth-form").hidden = true;
+    $("#auth-switch").hidden = true;
+  }
+  showAuth();
+}
+
+async function handleCloudSession(session) {
+  cloudUserId = session.user.id;
+  const { data: member, error: memberError } = await supabaseClient.from("household_members")
+    .select("household_id,member_name").eq("user_id", cloudUserId).maybeSingle();
+  if (memberError) {
+    showToast(`Podatkov o gospodinjstvu ni bilo mogoče naložiti: ${memberError.message}`);
+    return;
+  }
+  if (!member) {
+    $("#auth-form").hidden = true;
+    $("#auth-switch").hidden = true;
+    $$(".demo-users").forEach((element) => { element.hidden = true; });
+    $("#demo-notice").textContent = `Prijavljen kot ${session.user.email}. Ustvari skupni prostor ali vnesi partnerjevo povabilno kodo.`;
+    $("#household-setup").hidden = false;
+    return;
+  }
+  cloudHouseholdId = member.household_id;
+  currentUserName = member.member_name;
+  const [{ data: members, error: membersError }, { data: cloud, error: cloudError }, { data: household, error: householdError }] = await Promise.all([
+    supabaseClient.from("household_members").select("member_name").eq("household_id", cloudHouseholdId).order("joined_at"),
+    supabaseClient.from("household_state").select("data").eq("household_id", cloudHouseholdId).single(),
+    supabaseClient.from("households").select("invite_code").eq("id", cloudHouseholdId).single(),
+  ]);
+  if (membersError || cloudError || householdError) {
+    const error = membersError || cloudError || householdError;
+    showToast(`Skupnih podatkov ni bilo mogoče naložiti: ${error.message}`);
+    return;
+  }
+  state = normalizeState(cloud.data, makeEmptyState());
+  if (members?.length) state.names = [members[0].member_name, members[1]?.member_name || "Druga oseba"];
+  currentMode = "cloud";
+  await signPhotoUrls();
+  showApp("cloud", currentUserName);
+  if (household?.invite_code) {
+    $("#invite-banner").innerHTML = `<span>Vajin prostor · povabilna koda <strong>${escapeHTML(household.invite_code)}</strong></span><button class="button button-quiet button-small" data-action="copy-invite" data-code="${escapeHTML(household.invite_code)}">Kopiraj kodo</button>`;
+    $("#invite-banner").hidden = false;
+  }
+  subscribeToCloud();
+}
+
+function subscribeToCloud() {
+  if (realtimeChannel) supabaseClient.removeChannel(realtimeChannel);
+  realtimeChannel = supabaseClient.channel(`household-${cloudHouseholdId}`)
+    .on("postgres_changes", {
+      event: "UPDATE", schema: "public", table: "household_state", filter: `household_id=eq.${cloudHouseholdId}`,
+    }, async (payload) => {
+      if (payload.new.updated_by === cloudUserId) return;
+      state = normalizeState(payload.new.data, makeEmptyState());
+      await signPhotoUrls();
+      renderPage();
+      $("#sync-state").textContent = "Posodobljeno v živo";
+    }).subscribe();
+}
+
+async function signPhotoUrls() {
+  if (currentMode !== "cloud" || !supabaseClient) return;
+  const paths = state.memories.map((memory) => memory.imagePath).filter(Boolean);
+  for (const path of paths) {
+    if (photoUrls[path]) continue;
+    const { data, error } = await supabaseClient.storage.from("memories").createSignedUrl(path, 3600);
+    if (error) {
+      console.error("Zasebne fotografije ni bilo mogoče odpreti:", error);
+      continue;
+    }
+    photoUrls[path] = data.signedUrl;
+  }
+}
+
+function openDialog(type) {
+  const form = $("#action-form");
+  const dialog = $("#action-dialog");
+  form.dataset.formType = type;
+  if (type === "quick") {
+    form.innerHTML = `<button type="button" class="modal-close" data-close-dialog aria-label="Zapri">×</button><p class="eyebrow">HITRO USTVARI</p><h2>Kaj dodava?</h2><div class="quick-grid">
+      <button type="button" data-action="quick-type" data-type="expense"><span>€</span><strong>Strošek</strong></button>
+      <button type="button" data-action="quick-type" data-type="shopping"><span>□</span><strong>Nakup</strong></button>
+      <button type="button" data-action="quick-type" data-type="memory"><span>▧</span><strong>Spomin</strong></button>
+      <button type="button" data-action="quick-type" data-type="event"><span>▦</span><strong>Dogodek</strong></button>
+    </div>`;
+    if (!dialog.open) dialog.showModal();
+    return;
+  }
+  const titles = { memory: "Shrani spomin", event: "Dodaj dogodek", shopping: "Dodaj na seznam", expense: "Zabeleži strošek", album: "Ustvari album", inventory: "Dodaj zalogo", health: "Zdravstveni zapis", note: "Napiši sporočilce", wish: "Dodaj skupni načrt" };
+  const content = {
+    memory: `<label>Fotografija<input name="photo" type="file" accept="image/*" required /></label><label>Naslov<input name="caption" maxlength="120" placeholder="Kaj si želita zapomniti?" required /></label><label>Opis <span class="optional">(neobvezno)</span><textarea name="description" rows="2" maxlength="250" placeholder="Dodaj majhen detajl ..."></textarea></label><div class="form-row"><label>Datum<input name="date" type="date" value="${dateOffset(0)}" required /></label><label>Album<select name="album">${(state.albums || memoryAlbums).map((item) => `<option>${escapeHTML(item)}</option>`).join("")}</select></label></div>`,
+    event: `<label>Ime dogodka<input name="title" maxlength="100" placeholder="Na primer: obisk veterinarja" required /></label><div class="form-row"><label>Datum<input name="date" type="date" value="${dateOffset(0)}" required /></label><label>Ura<input name="time" type="time" /></label></div><label>Kategorija<select name="category"><option>Najino</option><option>Rojstni dan</option><option>Obletnica</option><option>Veterinar</option><option>Loki</option><option>Drugo</option></select></label><label>Opis<input name="description" maxlength="180" placeholder="Podrobnosti (neobvezno)" /></label>`,
+    shopping: `<label>Izdelek<input name="name" maxlength="100" placeholder="Kaj potrebujeta?" required /></label><div class="form-row"><label>Količina<input name="quantity" type="number" min="0.1" step="0.1" value="1" required /></label><label>Enota<input name="unit" maxlength="16" value="kos" required /></label></div><label>Kategorija<select name="category">${shoppingCategories.map((item) => `<option>${item}</option>`).join("")}</select></label>`,
+    expense: `<label>Opis<input name="description" maxlength="100" placeholder="Na primer: tedenski nakup" required /></label><div class="form-row"><label>Znesek (€)<input name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required /></label><label>Datum<input name="date" type="date" value="${dateOffset(0)}" required /></label></div><label>Kategorija<select name="category">${expenseCategories.map((item) => `<option>${item}</option>`).join("")}</select></label><label>Kdo je plačal?<select name="payer">${state.names.map((name) => `<option>${escapeHTML(name)}</option>`).join("")}</select></label><label>Delitev<select name="split"><option value="equal">Enako · 50 / 50</option><option value="custom">Po meri</option></select></label><div class="form-row split-fields" hidden><label>${escapeHTML(state.names[0])} (%)<input name="shareA" type="number" min="0" max="100" value="50" /></label><label>${escapeHTML(state.names[1])} (%)<input name="shareB" type="number" min="0" max="100" value="50" /></label></div>`,
+    album: `<label>Ime albuma<input name="name" maxlength="40" placeholder="Na primer: Poletje ob morju" required /></label>`,
+    inventory: `<label>Izdelek<input name="name" maxlength="70" placeholder="Na primer: mokra hrana" required /></label><div class="form-row"><label>Količina<input name="quantity" type="number" min="0" step="0.1" value="1" required /></label><label>Enota<input name="unit" maxlength="16" value="kos" required /></label></div><div class="form-row"><label>Kategorija<select name="category"><option>Hrana</option><option>Pesek</option><option>Priboljški</option><option>Nega</option><option>Drugo</option></select></label><label>Opozori pri količini<input name="lowAt" type="number" min="0" step="0.1" value="1" required /></label></div>`,
+    health: `<label>Zapis ali opomnik<input name="title" maxlength="100" placeholder="Na primer: ampula proti klopom" required /></label><div class="form-row"><label>Vrsta<select name="type"><option>Veterinar</option><option>Cepljenje</option><option>Ampula</option><option>Zdravilo</option><option>Drugo zdravljenje</option></select></label><label>Datum<input name="date" type="date" value="${dateOffset(0)}" required /></label></div><label>Naslednji opomnik<input name="nextDate" type="date" /></label><label>Opombe<input name="notes" maxlength="180" placeholder="Odmerek, veterinar ... (neobvezno)" /></label>`,
+    note: `<label>Naslov<input name="title" maxlength="60" placeholder="Nekaj zate ..." required /></label><label>Odpri, ko …<select name="openWhen"><option>kadarkoli potrebuješ nasmeh</option><option>imaš slab dan</option><option>me pogrešaš</option><option>je tvoj rojstni dan</option></select></label><label>Sporočilo<textarea name="body" rows="4" maxlength="500" required></textarea></label>`,
+    wish: `<label>Skupni načrt<input name="title" maxlength="100" placeholder="Na primer: vikend ob morju" required /></label><label>Opomba<input name="note" maxlength="120" placeholder="Kdaj ali kje? (neobvezno)" /></label>`,
+  };
+  form.innerHTML = `<button type="button" class="modal-close" data-close-dialog aria-label="Zapri">×</button><p class="eyebrow">OUR LITTLE WORLD</p><h2>${titles[type]}</h2>${content[type]}<button class="button button-primary full-button" type="submit">Shrani <span>→</span></button>`;
+  const split = form.elements.split;
+  if (split) split.addEventListener("change", () => { form.querySelector(".split-fields").hidden = split.value !== "custom"; });
+  if (!dialog.open) dialog.showModal();
+}
+
+function closeDialog() {
+  $("#action-dialog").close();
+}
+
+async function resizeImage(file) {
+  if (!file?.type.startsWith("image/")) throw new Error("Izbrana datoteka ni fotografija.");
+  return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Fotografije ni bilo mogoče prebrati."));
     reader.onload = () => {
       const image = new Image();
       image.onerror = () => reject(new Error("Fotografije ni bilo mogoče odpreti."));
       image.onload = () => {
-        const scale = Math.min(1, 1400 / Math.max(image.width, image.height));
+        const scale = Math.min(1, 1500 / Math.max(image.width, image.height));
         const canvas = document.createElement("canvas");
         canvas.width = Math.round(image.width * scale);
         canvas.height = Math.round(image.height * scale);
-        canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.78));
+        const context = canvas.getContext("2d");
+        if (!context) return reject(new Error("Brskalnik ne podpira obdelave fotografije."));
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.8));
       };
       image.src = reader.result;
     };
     reader.readAsDataURL(file);
   });
+}
+
+async function uploadPhoto(dataUrl, id) {
+  if (currentMode !== "cloud") return { image: dataUrl };
+  const path = `${cloudHouseholdId}/${cloudUserId}/${id}.jpg`;
+  const blob = await (await fetch(dataUrl)).blob();
+  const { error } = await supabaseClient.storage.from("memories").upload(path, blob, { contentType: "image/jpeg", upsert: false });
+  if (error) throw error;
+  const { data, error: signingError } = await supabaseClient.storage.from("memories").createSignedUrl(path, 3600);
+  if (signingError) throw signingError;
+  photoUrls[path] = data.signedUrl;
+  return { imagePath: path, image: data.signedUrl };
+}
+
+async function submitAction(form) {
+  const type = form.dataset.formType;
+  const values = new FormData(form);
+  const value = (key) => String(values.get(key) || "").trim();
+  const submit = form.querySelector('[type="submit"]');
+  submit.disabled = true;
+  try {
+    if (type === "memory") {
+      const id = makeId();
+      const photoData = await resizeImage(form.elements.photo.files[0]);
+      const uploaded = await uploadPhoto(photoData, id);
+      await commitState(() => state.memories.push({
+        id, ...uploaded, caption: value("caption"), description: value("description"),
+        date: value("date"), album: value("album"), favorite: false, comments: [],
+      }), "Spomin je shranjen.");
+    } else if (type === "event") {
+      await commitState(() => state.events.push({ id: makeId(), title: value("title"), date: value("date"), time: value("time"), category: value("category"), description: value("description") }), "Dogodek je dodan v koledar.");
+    } else if (type === "shopping") {
+      await commitState(() => state.shopping.push({ id: makeId(), name: value("name"), category: value("category"), quantity: Number(value("quantity")), unit: value("unit"), addedBy: currentUserName, purchased: false, purchasedBy: "" }), "Dodano na skupni nakupovalni seznam.");
+    } else if (type === "expense") {
+      const split = value("split");
+      const shareA = split === "custom" ? Number(value("shareA")) : 50;
+      const shareB = split === "custom" ? Number(value("shareB")) : 50;
+      if (shareA + shareB !== 100) throw new Error("Odstotka delitve morata skupaj znašati 100 %.");
+      await commitState(() => state.expenses.push({ id: makeId(), description: value("description"), amount: Number(value("amount")), date: value("date"), category: value("category"), payer: value("payer"), split, shareA, shareB }), "Strošek je zabeležen.");
+    } else if (type === "album") {
+      const name = value("name");
+      if ((state.albums || []).some((album) => album.toLowerCase() === name.toLowerCase())) throw new Error("Album s tem imenom že obstaja.");
+      await commitState(() => state.albums.push(name), "Album je ustvarjen.");
+      activeAlbum = name;
+    } else if (type === "inventory") {
+      await commitState(() => state.inventory.push({ id: makeId(), name: value("name"), quantity: Number(value("quantity")), unit: value("unit"), category: value("category"), lowAt: Number(value("lowAt")) }), "Loki-jeva zaloga je posodobljena.");
+    } else if (type === "health") {
+      await commitState(() => state.health.push({ id: makeId(), title: value("title"), type: value("type"), date: value("date"), nextDate: value("nextDate"), notes: value("notes") }), "Zdravstveni zapis je shranjen.");
+    } else if (type === "note") {
+      await commitState(() => state.messages.push({ id: makeId(), title: value("title"), openWhen: value("openWhen"), body: value("body"), open: false }), "Sporočilce je shranjeno.");
+    } else if (type === "wish") {
+      await commitState(() => state.wishes.push({ id: makeId(), title: value("title"), note: value("note"), done: false }), "Načrt je dodan na vajin seznam.");
+    }
+    closeDialog();
+    form.reset();
+    renderPage();
+  } catch (error) {
+    console.error("Akcije ni bilo mogoče shraniti:", error);
+    showToast(error.message || "Shranjevanje ni uspelo.");
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+async function mutate(action, id) {
+  const messages = {
+    favorite: "Priljubljeni spomini so posodobljeni.",
+    purchased: "Nakupovalni seznam je posodobljen.",
+    wish: "Skupni načrt je posodobljen.",
+    note: "Sporočilce je posodobljeno.",
+  };
+  await commitState(() => {
+    if (action === "favorite") {
+      const memory = state.memories.find((item) => item.id === id);
+      if (memory) memory.favorite = !memory.favorite;
+    } else if (action === "purchased") {
+      const item = state.shopping.find((product) => product.id === id);
+      if (item) { item.purchased = !item.purchased; item.purchasedBy = item.purchased ? currentUserName : ""; }
+    } else if (action === "wish") {
+      const wish = state.wishes.find((item) => item.id === id);
+      if (wish) wish.done = !wish.done;
+    } else if (action === "note") {
+      const note = state.messages.find((item) => item.id === id);
+      if (note) note.open = !note.open;
+    } else if (action === "delete-shopping") state.shopping = state.shopping.filter((item) => item.id !== id);
+    else if (action === "delete-expense") state.expenses = state.expenses.filter((item) => item.id !== id);
+    else if (action === "delete-event") state.events = state.events.filter((item) => item.id !== id);
+    else if (action === "delete-inventory") state.inventory = state.inventory.filter((item) => item.id !== id);
+    else if (action === "delete-health") state.health = state.health.filter((item) => item.id !== id);
+    else if (action === "delete-wish") state.wishes = state.wishes.filter((item) => item.id !== id);
+  }, messages[action] || (action.startsWith("delete") ? "Odstranjeno." : ""));
+}
+
+async function handleAuthSubmit(event) {
+  event.preventDefault();
+  if (!supabaseClient) return showToast("Supabase ni konfiguriran. Demo način ostaja ločen in lokalen.");
+  const form = event.currentTarget;
+  const button = $("#auth-submit");
+  button.disabled = true;
+  const credentials = new FormData(form);
+  const email = String(credentials.get("email")).trim();
+  const password = String(credentials.get("password"));
+  try {
+    const result = authMode === "signup"
+      ? await supabaseClient.auth.signUp({ email, password, options: { emailRedirectTo: window.location.href } })
+      : await supabaseClient.auth.signInWithPassword({ email, password });
+    if (result.error) throw result.error;
+    if (authMode === "signup" && !result.data.session) {
+      showToast("Preveri e-pošto in potrdi naslov, nato se prijavi.");
+      setAuthMode("login");
+      return;
+    }
+    if (result.data.session) await handleCloudSession(result.data.session);
+  } catch (error) {
+    console.error("Prijava ni uspela:", error);
+    showToast(`Prijava ni uspela: ${error.message}`);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function createHousehold(event) {
+  event.preventDefault();
+  const name = new FormData(event.currentTarget).get("name").toString().trim();
+  const { data, error } = await supabaseClient.rpc("create_household", { p_member_name: name });
+  if (error) return showToast(`Skupnega prostora ni bilo mogoče ustvariti: ${error.message}`);
+  const household = Array.isArray(data) ? data[0] : data;
+  await handleCloudSession({ user: { id: cloudUserId } });
+  $("#invite-banner").innerHTML = `<span>Vajin prostor je ustvarjen · povabilna koda <strong>${escapeHTML(household.invite_code)}</strong></span><button class="button button-quiet button-small" data-action="copy-invite" data-code="${escapeHTML(household.invite_code)}">Kopiraj kodo</button>`;
+  $("#invite-banner").hidden = false;
+  showToast("Skupni prostor je ustvarjen. Povabi še drugo osebo.");
+}
+
+async function joinHousehold(event) {
+  event.preventDefault();
+  const values = new FormData(event.currentTarget);
+  const { error } = await supabaseClient.rpc("join_household", {
+    p_invite_code: values.get("code").toString().trim(),
+    p_member_name: values.get("name").toString().trim(),
+  });
+  if (error) return showToast(`Pridružitev ni uspela: ${error.message}`);
+  await handleCloudSession({ user: { id: cloudUserId } });
+  showToast("Povezala sta se v skupnem prostoru.");
+}
+
+async function signOut() {
+  if (currentMode === "cloud") {
+    if (realtimeChannel) await supabaseClient.removeChannel(realtimeChannel);
+    const { error } = await supabaseClient.auth.signOut();
+    if (error) return showToast(`Odjava ni uspela: ${error.message}`);
+    cloudHouseholdId = "";
+    cloudUserId = "";
+    photoUrls = {};
+  }
+  currentMode = "";
+  currentUserName = "";
+  showAuth();
 }
 
 document.addEventListener("click", async (event) => {
@@ -257,145 +757,73 @@ document.addEventListener("click", async (event) => {
     setPage(pageButton.dataset.page);
     return;
   }
-
-  const closeButton = event.target.closest("[data-close]");
-  if (closeButton) {
-    closeDialog(closeButton.dataset.close);
+  const authModeButton = event.target.closest("[data-auth-mode]");
+  if (authModeButton) return setAuthMode(authModeButton.dataset.authMode);
+  const demoButton = event.target.closest("[data-demo-user]");
+  if (demoButton) {
+    state = localStateFromStorage();
+    showApp("demo", demoButton.dataset.demoUser);
     return;
   }
-
-  const albumButton = event.target.closest("[data-album]");
-  if (albumButton) {
-    activeAlbum = albumButton.dataset.album;
-    renderPage();
-    return;
-  }
-
+  if (event.target.closest("[data-close-dialog]")) return closeDialog();
+  const filterButton = event.target.closest("[data-album]");
+  if (filterButton) { activeAlbum = filterButton.dataset.album; return renderPage(); }
+  const shoppingButton = event.target.closest("[data-shopping-filter]");
+  if (shoppingButton) { shoppingFilter = shoppingButton.dataset.shoppingFilter; return renderPage(); }
   const actionButton = event.target.closest("[data-action]");
   if (!actionButton) return;
-  const { action, id } = actionButton.dataset;
-  if (action === "new-memory") openDialog("memory-dialog");
-  if (action === "new-message") openDialog("message-dialog");
-  if (action === "new-wish") openDialog("wish-dialog");
-  if (action === "toggle-favorite") {
-    const memory = state.memories.find((item) => item.id === id);
-    if (memory) { memory.favorite = !memory.favorite; saveState(); renderPage(); }
-  }
-  if (action === "toggle-message") {
-    const message = state.messages.find((item) => item.id === id);
-    if (message) { message.open = !message.open; saveState(); renderPage(); }
-  }
-  if (action === "toggle-wish") {
-    const wish = state.wishes.find((item) => item.id === id);
-    if (wish) { wish.done = !wish.done; saveState(); renderPage(); }
-  }
-  if (action === "delete-wish") {
-    state.wishes = state.wishes.filter((item) => item.id !== id);
-    saveState();
-    renderPage();
-  }
-});
-
-document.querySelector("#memory-photo").addEventListener("change", (event) => {
-  document.querySelector("#file-name").textContent = event.target.files[0]?.name || "JPG, PNG ali WebP";
-});
-
-document.querySelector("#memory-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const submitButton = form.querySelector('[type="submit"]');
-  const file = form.elements.photo.files[0];
-  if (!file) return showToast("Najprej izberi fotografijo.");
-  submitButton.disabled = true;
-  submitButton.textContent = "Shranjujem …";
-  try {
-    const image = await resizeImage(file);
-    state.memories.push({
-      id: createId(),
-      image,
-      caption: form.elements.caption.value.trim(),
-      date: form.elements.date.value,
-      album: form.elements.album.value,
-      favorite: false,
-      comments: [],
-    });
-    if (saveState()) {
-      closeDialog("memory-dialog");
-      form.reset();
-      document.querySelector("#file-name").textContent = "JPG, PNG ali WebP";
-      renderPage();
-      showToast("Spomin je shranjen. Vajin trenutek je na varnem. ♡");
-    }
-  } catch (error) {
-    console.error("Fotografije ni bilo mogoče shraniti:", error);
-    showToast(error.message || "Fotografije ni bilo mogoče shraniti.");
-  } finally {
-    submitButton.disabled = false;
-    submitButton.innerHTML = 'Shrani vajin spomin <span>♡</span>';
-  }
-});
-
-document.querySelector("#message-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  state.messages.push({
-    id: createId(),
-    title: form.elements.title.value.trim(),
-    openWhen: form.elements.openWhen.value,
-    body: form.elements.body.value.trim(),
-    open: false,
-  });
-  if (saveState()) {
-    closeDialog("message-dialog");
-    form.reset();
-    renderPage();
-    showToast("Sporočilce je shranjeno za poseben trenutek. ♡");
-  }
-});
-
-document.querySelector("#wish-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  state.wishes.push({
-    id: createId(),
-    title: form.elements.title.value.trim(),
-    note: form.elements.note.value.trim(),
-    done: false,
-  });
-  if (saveState()) {
-    closeDialog("wish-dialog");
-    form.reset();
-    renderPage();
-    showToast("Dodano na vajin seznam želja. ✧");
-  }
-});
-
-document.querySelector("#page-content").addEventListener("submit", (event) => {
-  const commentForm = event.target.closest(".comment-form");
-  if (commentForm) {
-    event.preventDefault();
-    const memory = state.memories.find((item) => item.id === commentForm.dataset.memoryId);
-    const comment = new FormData(commentForm).get("comment").trim();
-    if (memory && comment) {
-      memory.comments = [...(memory.comments || []), comment];
-      if (saveState()) renderPage();
+  const { action, id, type } = actionButton.dataset;
+  if (action === "quick-add") return openDialog("quick");
+  if (action === "quick-type") return openDialog(type);
+  if (action === "new-memory") return openDialog("memory");
+  if (action === "new-event") return openDialog("event");
+  if (action === "new-shopping") return openDialog("shopping");
+  if (action === "new-expense") return openDialog("expense");
+  if (action === "new-album") return openDialog("album");
+  if (action === "new-inventory") return openDialog("inventory");
+  if (action === "new-health") return openDialog("health");
+  if (action === "new-note") return openDialog("note");
+  if (action === "new-wish") return openDialog("wish");
+  if (action === "copy-invite") {
+    try {
+      await navigator.clipboard.writeText(actionButton.dataset.code);
+      showToast("Povabilna koda je kopirana.");
+    } catch (error) {
+      console.error("Povabilne kode ni bilo mogoče kopirati:", error);
+      showToast(`Kopiranje ni uspelo. Povabilna koda: ${actionButton.dataset.code}`);
     }
     return;
   }
-
-  const profileForm = event.target.closest("#profile-form");
-  if (profileForm) {
-    event.preventDefault();
-    state.names = [profileForm.elements.name1.value.trim(), profileForm.elements.name2.value.trim()];
-    state.togetherSince = profileForm.elements.togetherSince.value;
-    if (saveState()) {
-      document.querySelector("#sidebar-couple").textContent = state.names.join(" & ");
-      renderPage();
-      showToast("Vajina zgodba je posodobljena. ♡");
-    }
-  }
+  if (action === "toggle-favorite") return mutate("favorite", id);
+  if (action === "toggle-purchased") return mutate("purchased", id);
+  if (action === "toggle-wish") return mutate("wish", id);
+  if (action === "toggle-note") return mutate("note", id);
+  if (action.startsWith("delete-")) return mutate(action, id);
+  if (action === "signout") return signOut();
 });
 
-document.querySelector("#today-label").textContent = new Intl.DateTimeFormat("sl-SI", { weekday: "short", day: "numeric", month: "short" }).format(today);
-document.querySelector("#sidebar-couple").textContent = state.names.join(" & ");
-renderPage();
+$("#action-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  submitAction(event.currentTarget);
+});
+document.addEventListener("error", (event) => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || image.dataset.fallbackApplied) return;
+  image.dataset.fallbackApplied = "true";
+  image.src = image.alt.toLowerCase().includes("loki") ? fallbackCat : fallbackLandscape;
+}, true);
+$("#page-content").addEventListener("submit", (event) => {
+  const form = event.target.closest(".comment-form");
+  if (!form) return;
+  event.preventDefault();
+  const comment = new FormData(form).get("comment").toString().trim();
+  const memory = state.memories.find((item) => item.id === form.dataset.memoryId);
+  if (!memory || !comment) return;
+  commitState(() => { memory.comments = [...(memory.comments || []), comment]; }, "Komentar je dodan.");
+});
+$("#auth-form").addEventListener("submit", handleAuthSubmit);
+$("#create-household-form").addEventListener("submit", createHousehold);
+$("#join-household-form").addEventListener("submit", joinHousehold);
+$("#profile-button").setAttribute("data-action", "signout");
+
+initialize();

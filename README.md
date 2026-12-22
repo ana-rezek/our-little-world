@@ -1,28 +1,39 @@
 # Our Little World
 
-A small, Slovenian-language web app for keeping a couple's memories, private notes, and shared wish list in one cozy place.
+A responsive shared-life dashboard for two partners, with a special corner for Loki. The app keeps the existing memories, private notes and plans, and adds shopping, expenses, a calendar, and cat care.
 
-## Run it
+## Preview
 
-Open `index.html` in a modern browser, or serve this folder with any static web server:
+Open `index.html` directly, or serve this folder locally:
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Then visit `http://localhost:8000`.
+Visit `http://localhost:8000`. Choose **Vstopi kot Ana** or **Vstopi kot Luka** to explore realistic demo data. Demo mode is deliberately local to the current browser and does not sync accounts or devices. Demo changes are stored in `localStorage`; clearing browser data removes them.
 
-## MVP features
+The site remains static and deployable through the included GitHub Pages workflow. The Supabase JavaScript client and Google Fonts are optional network resources; the demo remains usable if they cannot load.
 
-- Home page with days together, saved memory count, and a daily memory.
-- Photo gallery with albums, favorites, and comments.
-- Private “open when…” notes.
-- Shared wish list with completion tracking.
-- Couple names and anniversary date settings.
-- Responsive layout for desktop and mobile.
+## Supabase setup
 
-## Storage and privacy
+1. Create a Supabase project.
+2. In the Supabase SQL Editor, run [`supabase/schema.sql`](supabase/schema.sql).
+3. Copy the project URL and **publishable/anon key** into `supabase-config.js`. These values are intended to be public in a browser app. Never use a service-role or secret key in this file.
+4. In Supabase Authentication, configure the site URL and redirect URLs for local preview and your GitHub Pages URL. Disable email confirmation during a private test, or complete the email confirmation flow for production.
+5. In Storage, keep the `memories` bucket private. The SQL script creates it and adds household-scoped policies.
+6. Publish the site. The first account creates a household and shares the generated invite code; the second account signs up separately and joins with that code.
 
-This first version stores its data in the current browser's `localStorage`. Nothing is uploaded or synced, so each person currently sees data only in the browser where it was added. Clearing browser data removes saved memories and notes. The app does not yet provide accounts, device-to-device sharing, or a server-side backup.
+With valid credentials, the login screen enables email/password sign-up and sign-in. Both users must join the same household to see the same shared data. Cloud writes are protected by Row Level Security, and memory photos use a private Storage bucket with signed URLs. Realtime updates refresh the shared dashboard while both users have it open.
 
-Photos are resized in the browser before saving. Because browsers limit local storage, this prototype is best for a modest number of images.
+If credentials or the Supabase client are unavailable, the app offers demo mode only and labels it as local. No data is presented as synchronized.
+
+## Included features
+
+- Home dashboard with Loki illustration, upcoming events and reminders, memories, and a shopping preview.
+- Shared photo memories, albums, favourites and timeline; the special Loki album.
+- Loki inventory, low-stock indicators, health and treatment records.
+- Shared categorized shopping list with quantities, attribution and purchase status.
+- Expense tracking with equal or custom percentage splits and monthly category totals.
+- Shared calendar for events, birthdays, appointments and treatments.
+- Quick Add for memories, events, shopping and expenses.
+- Preserved legacy “open when…” notes and shared plans, accessible from Home.
