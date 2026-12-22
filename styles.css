@@ -120,14 +120,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .cat-head { transform-box: fill-box; transform-origin: 50% 90%; animation: head-nod 7.5s ease-in-out infinite; }
 .cat-eye { transform-box: fill-box; transform-origin: center; animation: blink 6.3s infinite; }
 .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
-.loki-home-panel { display: grid; min-height: 142px; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 12px; padding: 13px 15px; background: linear-gradient(125deg, #242421, #1e1e1d 68%); }
-.loki-home-portrait { display: grid; width: 92px; height: 108px; place-items: center; overflow: hidden; }
-.loki-home-portrait .loki-home-art { display: grid; width: 100%; height: 100%; place-items: center; }
-.loki-home-portrait .loki-art { width: 111px; height: 100px; filter: drop-shadow(0 7px 7px rgb(0 0 0 / 20%)); }
-.loki-home-copy { min-width: 0; }
-.loki-home-copy .panel-heading { margin-bottom: 7px; }
-.loki-home-copy .panel-heading h2 { font-size: 16px; }
-.loki-home-copy p { display: -webkit-box; overflow: hidden; margin: 0; color: var(--muted); font-size: 9px; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.loki-companion { overflow: hidden; margin-bottom: 13px; padding: 17px 20px 10px; background: radial-gradient(ellipse at 68% 100%, #302d25 0, #232320 55%, #202020 100%); }
+.loki-companion-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.loki-companion-heading .eyebrow { margin: 0 0 4px; }
+.loki-companion-heading h2 { margin: 0; font-family: Manrope, sans-serif; font-size: 18px; font-weight: 600; letter-spacing: -.5px; }
+.loki-companion-heading p { margin: 4px 0 0; color: var(--muted); font-size: 9px; }
+.loki-stage { width: 100%; height: 150px; }
+.loki-stage svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.loki-walker { transform-box: fill-box; transform-origin: center; animation: loki-stroll 12s ease-in-out infinite; }
+.loki-cat-shape { transform-box: fill-box; transform-origin: center bottom; animation: loki-step .38s ease-in-out infinite alternate; }
 .expense-home-total { display: flex; align-items: baseline; gap: 8px; padding: 3px 0 12px; }
 .expense-home-total strong { font-family: Manrope, sans-serif; font-size: 25px; font-weight: 500; letter-spacing: -.5px; }
 .expense-home-total span { color: var(--muted); font-size: 9px; }
@@ -333,6 +334,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @keyframes blink { 0%, 45%, 47%, 72%, 74%, 100% { transform: scaleY(1); } 46%, 73% { transform: scaleY(.08); } }
 @keyframes tail-sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(7deg); } }
 @keyframes head-nod { 0%, 35%, 100% { transform: rotate(0deg); } 42%, 48% { transform: rotate(-1.3deg); } 55% { transform: rotate(0deg); } }
+@keyframes loki-stroll {
+  0%, 5% { transform: translateX(0) scaleX(1); }
+  45%, 49% { transform: translateX(350px) scaleX(1); }
+  51% { transform: translateX(350px) scaleX(-1); }
+  95%, 99% { transform: translateX(0) scaleX(-1); }
+  100% { transform: translateX(0) scaleX(1); }
+}
+@keyframes loki-step { from { transform: translateY(0); } to { transform: translateY(-2px); } }
 
 @media (max-width: 980px) {
   .sidebar { width: 205px; padding-inline: 14px; }
@@ -376,7 +385,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .mini-memory small { font-size: 8px; }
   .expense-home-total strong { font-size: 27px; }
   .expense-home-latest { font-size: 10px; }
-  .loki-home-copy p { font-size: 10px; }
+  .loki-stage { height: 125px; }
   .mobile-nav { position: static; z-index: 5; display: flex; height: calc(60px + env(safe-area-inset-bottom)); flex: 0 0 calc(60px + env(safe-area-inset-bottom)); justify-content: space-around; padding: 5px 3px max(5px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: rgb(25 25 25 / 96%); backdrop-filter: blur(14px); }
   .mobile-nav-link { display: grid; min-width: 45px; min-height: 44px; place-items: center; gap: 2px; border: 0; background: transparent; color: #898880; cursor: pointer; }
   .mobile-nav-link span { font-size: 18px; line-height: 1; }
@@ -398,9 +407,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .page-content { padding-inline: 13px; }
   .dashboard-grid, .extras-grid { grid-template-columns: 1fr; }
   .dashboard-grid > .panel, .extras-grid > .panel { padding: 15px; }
-  .loki-home-panel { grid-template-columns: 82px minmax(0, 1fr); gap: 9px; padding: 11px 13px; }
-  .loki-home-portrait { width: 82px; height: 96px; }
-  .loki-home-portrait .loki-art { width: 101px; height: 91px; }
+  .loki-companion { padding: 14px 14px 7px; }
+  .loki-companion-heading h2 { font-size: 16px; }
+  .loki-stage { height: 110px; }
   .mini-memory img { aspect-ratio: 1.8; }
   .mini-memory strong { font-size: 10px; }
   .page-heading { align-items: flex-start; flex-direction: column; }
@@ -431,4 +440,5 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .loki-walker, .loki-cat-shape { animation: none; }
 }
