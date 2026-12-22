@@ -24,7 +24,7 @@ const dateOffset = (days) => {
 };
 const makeId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const fallbackLandscape = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480"><rect width="640" height="480" fill="#26251f"/><circle cx="500" cy="112" r="52" fill="#b9a987"/><path d="M0 335 175 175l154 160 110-104 201 104v145H0z" fill="#424238"/><path d="m0 390 176-128 152 116 156-94 156 112v84H0z" fill="#30342d"/></svg>')}`;
-const fallbackCat = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480"><rect width="640" height="480" fill="#26251f"/><circle cx="320" cy="260" r="128" fill="#111212"/><path d="m207 205-26-130 117 74m124 0L538 75l-18 134" fill="#111212"/><ellipse cx="273" cy="258" rx="8" ry="17" fill="#d0be95"/><ellipse cx="368" cy="258" rx="8" ry="17" fill="#d0be95"/><path d="m313 287 20 0-10 10z" fill="#a88e80"/><path d="M320 299c-13 13-27 13-37 5m37-5c13 13 27 13 37 5" fill="none" stroke="#938476" stroke-width="5" stroke-linecap="round"/></svg>')}`;
+const fallbackCat = "assets/loki-cat.svg";
 
 function makeDemoState() {
   return {
@@ -226,49 +226,7 @@ function buttonAction(action, label, style = "button-quiet", extra = "") {
 }
 
 function catDrawing() {
-  return `<svg class="loki-art" viewBox="0 0 320 280" role="img" aria-label="Ilustracija črnega mačka Lokija" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <radialGradient id="loki-fur" cx="42%" cy="28%" r="78%">
-        <stop stop-color="#30312f"/><stop offset=".48" stop-color="#171918"/><stop offset="1" stop-color="#090a0a"/>
-      </radialGradient>
-      <linearGradient id="loki-tail" x1="0" x2="1" y1="0" y2="1">
-        <stop stop-color="#242624"/><stop offset=".55" stop-color="#111312"/><stop offset="1" stop-color="#080909"/>
-      </linearGradient>
-      <radialGradient id="loki-eye" cx="38%" cy="28%" r="76%">
-        <stop stop-color="#fff0bd"/><stop offset=".48" stop-color="#ddc27e"/><stop offset="1" stop-color="#987747"/>
-      </radialGradient>
-    </defs>
-    <ellipse cx="154" cy="253" rx="91" ry="12" fill="#050606" opacity=".42"/>
-    <path class="cat-tail" d="M212 206c39 3 62 22 58 43-3 17-28 17-34 5-5-10 4-18 13-16" fill="none" stroke="url(#loki-tail)" stroke-width="25" stroke-linecap="round"/>
-    <path d="M83 200c-12-29-8-62 11-81 17-17 42-22 66-22 44 0 72 27 76 68 3 33-11 67-35 78-14 6-84 7-103-3-7-4-12-18-15-40Z" fill="url(#loki-fur)"/>
-    <path d="M119 174c4 23 14 43 31 54 19-11 29-31 34-54 9 10 14 25 12 40-3 20-20 31-46 31-28 0-45-11-48-31-2-15 4-30 17-40Z" fill="#242624" opacity=".72"/>
-    <path d="M105 228c10-8 22-9 32-1 5 4 7 11 5 17H99c-2-6 0-12 6-16Zm54 0c10-8 22-9 32-1 6 4 8 11 6 17h-43c-2-6 0-12 5-16Z" fill="#171918"/>
-    <path d="M97 118c-13-22-21-55-15-76 21 8 41 25 54 47m50 0c13-22 33-39 54-47 6 21-2 54-15 76" fill="#101211" stroke="#080909" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M94 105c-6-15-10-32-9-46 14 8 26 19 35 33m85 0c9-14 21-25 35-33 1 14-3 31-9 46" fill="#594a3d" opacity=".72"/>
-    <g class="cat-head">
-      <path d="M87 126c-1-24 5-43 20-55l-1 12c12-13 25-20 42-21l-5 10c13-7 27-8 41-4l-7 9c17 2 31 10 42 23l-1-12c15 12 22 31 21 53-1 39-30 67-75 70-46 2-75-26-77-65Z" fill="url(#loki-fur)"/>
-      <path d="M99 118c3-10 8-18 15-24m90 0c7 6 12 14 15 24" fill="none" stroke="#4a4b46" stroke-width="2" stroke-linecap="round" opacity=".65"/>
-      <path d="M109 139c8-11 21-15 33-9m20 0c12-6 25-2 33 9" fill="none" stroke="#a99a78" stroke-width="3.5" stroke-linecap="round"/>
-      <g class="cat-eye">
-        <ellipse cx="126" cy="140" rx="10" ry="13" fill="url(#loki-eye)"/>
-        <ellipse cx="126" cy="141" rx="3.1" ry="8.5" fill="#181713"/>
-        <circle cx="123" cy="136" r="2.1" fill="#fff9e8"/>
-      </g>
-      <g class="cat-eye">
-        <ellipse cx="194" cy="140" rx="10" ry="13" fill="url(#loki-eye)"/>
-        <ellipse cx="194" cy="141" rx="3.1" ry="8.5" fill="#181713"/>
-        <circle cx="191" cy="136" r="2.1" fill="#fff9e8"/>
-      </g>
-      <path d="M143 157c4-5 9-7 17-7s13 2 17 7c-5 9-11 13-17 13s-12-4-17-13Z" fill="#292322"/>
-      <path d="m155 155 9 0-4.5 5.5Z" fill="#b58d83"/>
-      <path d="M160 161c-5 8-11 10-17 6m17-6c5 8 11 10 17 6" fill="none" stroke="#a98f82" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M139 166c-12 1-22-2-30-8m72 8c12 1 22-2 30-8m-73 16-28 3m72-3 28 3" fill="none" stroke="#b2aa96" stroke-width="1.3" stroke-linecap="round" opacity=".8"/>
-      <path d="M156 105c2-5 4-8 7-10m-14 12c1-5 2-8 4-11" fill="none" stroke="#454640" stroke-width="2" stroke-linecap="round" opacity=".8"/>
-      <path d="M101 179c-3 4-5 7-6 11m124-11c3 4 5 7 6 11" fill="none" stroke="#454640" stroke-width="2" stroke-linecap="round" opacity=".7"/>
-    </g>
-    <path d="M128 205c6 8 12 12 20 14m16 0c8-2 14-6 20-14" fill="none" stroke="#41423d" stroke-width="2" stroke-linecap="round" opacity=".7"/>
-    <path d="M119 239c5 2 10 2 15 0m39 0c5 2 10 2 15 0" fill="none" stroke="#4a4941" stroke-width="1.5" stroke-linecap="round"/>
-  </svg>`;
+  return `<img class="loki-art" src="assets/loki-cat.svg" alt="Ilustracija črnega mačka Lokija" />`;
 }
 
 function lokiHomeScene() {
@@ -297,15 +255,7 @@ function lokiHomeScene() {
       <g class="loki-walker">
         <ellipse class="loki-shadow" cx="96" cy="166" rx="67" ry="7" fill="#070808" opacity=".45"/>
         <g class="loki-cat-shape">
-          <path d="M27 67c-13-5-17-18-8-25 6-5 13 0 10 6-2 3-6 2-6-1-2 8 8 12 22 11 12-12 29-18 50-17 8-12 19-16 31-15l-2-15c0-5 4-6 7-2l10 14c8-3 16-2 23 2l13-14c3-4 7-2 6 3l-2 18c10 9 13 21 9 33-4 12-14 18-27 19l-3 21c-1 5 5 7 11 8l2 5h-23l-3-28c-4-4-8-5-12-4-3 2-1 6 0 10l-1 12c0 5 5 7 10 8l2 5h-23l-1-27c-5-4-9-5-14-4-4 1-5 5-4 9l-3 11c-1 5 4 7 9 8l2 5H84l3-29c-12-4-24-10-34-18-4 5-6 11-7 17l-3 19c-1 5 4 7 9 8l2 5H31l4-40c-4-4-7-8-8-13Z" fill="url(#loki-home-fur)" stroke="#0c0d0c" stroke-width="2" stroke-linejoin="round"/>
-          <path d="m127 30-1-16 11 16m25 1 13-14-2 19" fill="#272925" stroke="#171816" stroke-width="2" stroke-linejoin="round"/>
-          <path d="M151 51c4-4 9-4 13-1" fill="none" stroke="#c0ad7d" stroke-width="2.5" stroke-linecap="round"/>
-          <ellipse cx="160" cy="57" rx="3.8" ry="5.3" fill="url(#loki-home-eye)"/>
-          <ellipse cx="161" cy="57" rx="1" ry="4" fill="#171713"/>
-          <circle cx="159" cy="55" r="1" fill="#fff9e8"/>
-          <path d="m171 67 5 2-4 3Z" fill="#bd9484"/>
-          <path d="M172 72c-3 4-7 5-10 3m10-3c3 3 6 4 9 2m-13-3-12-2m13 5-13 2" fill="none" stroke="#b8b2a1" stroke-width="1" stroke-linecap="round" opacity=".8"/>
-          <path d="M52 62c13-9 29-13 44-12" fill="none" stroke="#4a4b45" stroke-width="2" stroke-linecap="round" opacity=".65"/>
+          <image href="assets/loki-cat.svg" x="-28" y="-5" width="190" height="190"/>
         </g>
       </g>
       <path d="M632 157c-8-10-19-11-27-4" fill="none" stroke="#aaa083" stroke-width="2" stroke-linecap="round"/>
