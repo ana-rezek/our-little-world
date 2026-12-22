@@ -271,8 +271,47 @@ function catDrawing() {
   </svg>`;
 }
 
-function lokiWidget() {
-  return `<div class="loki-home-art">${catDrawing()}</div>`;
+function lokiHomeScene() {
+  return `<div class="loki-stage">
+    <svg viewBox="0 0 800 200" role="img" aria-label="Loki se sprehaja ob svojem praskalniku" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="loki-home-fur" x1="0" y1="0" x2="1" y2="1">
+          <stop stop-color="#343632"/><stop offset=".55" stop-color="#1b1d1b"/><stop offset="1" stop-color="#101110"/>
+        </linearGradient>
+        <linearGradient id="loki-home-sisal" x1="0" y1="0" x2="1" y2="0">
+          <stop stop-color="#a98f6c"/><stop offset=".5" stop-color="#d0b58a"/><stop offset="1" stop-color="#9a805e"/>
+        </linearGradient>
+        <radialGradient id="loki-home-eye">
+          <stop stop-color="#fff1bc"/><stop offset="1" stop-color="#d5b66e"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="692" cy="170" rx="61" ry="7" fill="#090a09" opacity=".35"/>
+      <path d="M25 168H775" stroke="#48463c" stroke-width="2" stroke-linecap="round"/>
+      <path d="M84 168c8-8 16-8 24 0m35 0c8-8 16-8 24 0m35 0c8-8 16-8 24 0m35 0c8-8 16-8 24 0m35 0c8-8 16-8 24 0m35 0c8-8 16-8 24 0m35 0c8-8 16-8 24 0m35 0c8-8 16-8 24 0m35 0c8-8 16-8 24 0m35 0c8-8 16-8 24 0" fill="none" stroke="#7b7563" stroke-width="1" opacity=".35"/>
+      <g class="loki-scratcher">
+        <path d="M654 165V63c0-5 4-9 9-9h35c5 0 9 4 9 9v102Z" fill="url(#loki-home-sisal)" stroke="#755f46" stroke-width="2"/>
+        <path d="M656 75h49m-49 10h49m-49 10h49m-49 10h49m-49 10h49m-49 10h49m-49 10h49m-49 10h49m-49 10h49" stroke="#795f42" stroke-width="2" opacity=".45"/>
+        <path d="M644 165c0-7 6-12 13-12h47c7 0 13 5 13 12v7H644Z" fill="#403b31" stroke="#625845" stroke-width="2"/>
+        <path d="M669 51c4-8 13-10 21-5" fill="none" stroke="#c9b99b" stroke-width="2" stroke-linecap="round"/>
+      </g>
+      <g class="loki-walker">
+        <ellipse class="loki-shadow" cx="96" cy="166" rx="67" ry="7" fill="#070808" opacity=".45"/>
+        <g class="loki-cat-shape">
+          <path d="M27 67c-13-5-17-18-8-25 6-5 13 0 10 6-2 3-6 2-6-1-2 8 8 12 22 11 12-12 29-18 50-17 8-12 19-16 31-15l-2-15c0-5 4-6 7-2l10 14c8-3 16-2 23 2l13-14c3-4 7-2 6 3l-2 18c10 9 13 21 9 33-4 12-14 18-27 19l-3 21c-1 5 5 7 11 8l2 5h-23l-3-28c-4-4-8-5-12-4-3 2-1 6 0 10l-1 12c0 5 5 7 10 8l2 5h-23l-1-27c-5-4-9-5-14-4-4 1-5 5-4 9l-3 11c-1 5 4 7 9 8l2 5H84l3-29c-12-4-24-10-34-18-4 5-6 11-7 17l-3 19c-1 5 4 7 9 8l2 5H31l4-40c-4-4-7-8-8-13Z" fill="url(#loki-home-fur)" stroke="#0c0d0c" stroke-width="2" stroke-linejoin="round"/>
+          <path d="m127 30-1-16 11 16m25 1 13-14-2 19" fill="#272925" stroke="#171816" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M151 51c4-4 9-4 13-1" fill="none" stroke="#c0ad7d" stroke-width="2.5" stroke-linecap="round"/>
+          <ellipse cx="160" cy="57" rx="3.8" ry="5.3" fill="url(#loki-home-eye)"/>
+          <ellipse cx="161" cy="57" rx="1" ry="4" fill="#171713"/>
+          <circle cx="159" cy="55" r="1" fill="#fff9e8"/>
+          <path d="m171 67 5 2-4 3Z" fill="#bd9484"/>
+          <path d="M172 72c-3 4-7 5-10 3m10-3c3 3 6 4 9 2m-13-3-12-2m13 5-13 2" fill="none" stroke="#b8b2a1" stroke-width="1" stroke-linecap="round" opacity=".8"/>
+          <path d="M52 62c13-9 29-13 44-12" fill="none" stroke="#4a4b45" stroke-width="2" stroke-linecap="round" opacity=".65"/>
+        </g>
+      </g>
+      <path d="M632 157c-8-10-19-11-27-4" fill="none" stroke="#aaa083" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="602" cy="151" r="3" fill="#c9b99b"/>
+    </svg>
+  </div>`;
 }
 
 function upcomingEvents(limit = 3) {
@@ -298,6 +337,13 @@ function renderHome() {
   const wishes = state.wishes;
   const notes = [...state.messages].reverse();
   return `
+    <article class="panel loki-companion">
+      <div class="loki-companion-heading">
+        <div><span class="eyebrow">LOKIJEV KOTIČEK</span><h2>Loki je na obhodu</h2><p>${lowStock.length ? `${lowStock.length} ${lowStock.length === 1 ? "izdelek potrebuje" : "izdelka potrebujeta"} zalogo` : "Zaloge so v redu"}${nextCare ? ` · ${escapeHTML(nextCare.title)} ${formatDate(nextCare.nextDate, { day: "numeric", month: "short" })}` : ""}</p></div>
+        <button class="text-button" data-page="loki">Njegov profil →</button>
+      </div>
+      ${lokiHomeScene()}
+    </article>
     <section class="dashboard-grid">
       <article class="panel agenda-panel"><div class="panel-heading"><div><span class="eyebrow">NA SPREGLED</span><h2>Prihaja</h2></div><button class="text-button" data-page="calendar">Koledar →</button></div>
         ${upcoming.length ? `<div class="agenda-list">${upcoming.map(eventCard).join("")}</div>` : `<div class="empty-inline">Za zdaj ni prihajajočih dogodkov. <button class="text-button" data-action="new-event">Dodaj dogodek</button></div>`}
@@ -312,10 +358,6 @@ function renderHome() {
         <div class="expense-home-total"><strong>${money(monthlyTotal)}</strong><span>ta mesec</span></div>
         ${latestExpense ? `<div class="expense-home-latest"><span>${escapeHTML(latestExpense.description)}</span><strong>${money(latestExpense.amount)}</strong></div>` : `<div class="empty-inline">Ta mesec še ni zabeleženih stroškov.</div>`}
       </article>
-      <article class="panel loki-home-panel"><div class="loki-home-portrait">${lokiWidget()}</div><div class="loki-home-copy">
-        <div class="panel-heading"><div><span class="eyebrow">DOMAČI NADZORNIK</span><h2>Loki</h2></div><button class="text-button" data-page="loki">Profil →</button></div>
-        <p>${lowStock.length ? `${lowStock.length} ${lowStock.length === 1 ? "izdelek potrebuje" : "izdelka potrebujeta"} zalogo` : "Zaloge so v redu"}${nextCare ? ` · ${escapeHTML(nextCare.title)} ${formatDate(nextCare.nextDate, { day: "numeric", month: "short" })}` : ""}</p>
-      </div></article>
     </section>
     <section class="extras-grid">
       <article class="panel small-panel"><div class="panel-heading"><div><span class="eyebrow">KO SE TI ZAHOTI</span><h2>Skupni načrti</h2></div><button class="text-button" data-action="new-wish">＋ Dodaj</button></div>
