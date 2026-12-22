@@ -32,6 +32,7 @@ If credentials or the Supabase client are unavailable, the app offers demo mode 
 - Practical home dashboard with upcoming events, memories, shopping, monthly expenses, shared plans, and a compact animated Loki widget.
 - Shared photo memories, albums, favourites and timeline; the special Loki album.
 - Loki inventory, low-stock indicators, health and treatment records.
+- Loki's static portrait is adapted from Gerald G.'s public-domain Openclipart kitten illustration.
 - Shared categorized shopping list with quantities, attribution and purchase status.
 - Expense tracking with equal or custom percentage splits and monthly category totals.
 - Shared calendar for events, birthdays, appointments and treatments.
