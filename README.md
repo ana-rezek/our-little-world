@@ -29,7 +29,7 @@ If credentials or the Supabase client are unavailable, the app offers demo mode 
 
 ## Included features
 
-- Home dashboard with Loki illustration, upcoming events and reminders, memories, and a shopping preview.
+- Practical home dashboard with upcoming events, memories, shopping, monthly expenses, shared plans, and a compact animated Loki widget.
 - Shared photo memories, albums, favourites and timeline; the special Loki album.
 - Loki inventory, low-stock indicators, health and treatment records.
 - Shared categorized shopping list with quantities, attribution and purchase status.

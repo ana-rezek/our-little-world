@@ -198,7 +198,11 @@ function setPage(page) {
   $$("[data-page]").forEach((button) => button.classList.toggle("active", button.dataset.page === page));
   $("#page-label").textContent = pageNames[page];
   renderPage();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (window.matchMedia("(max-width: 700px)").matches) {
+    $("#page-content").scrollTo({ top: 0, behavior: "smooth" });
+  } else {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 }
 
 function renderPage() {
@@ -222,26 +226,53 @@ function buttonAction(action, label, style = "button-quiet", extra = "") {
 }
 
 function catDrawing() {
-  return `<svg class="loki-art" viewBox="0 0 300 260" role="img" aria-label="Ilustracija črnega mačka Lokija">
-    <ellipse cx="149" cy="231" rx="90" ry="15" fill="#0f0f0f" opacity=".34"/>
-    <path class="cat-tail" d="M206 188c49 8 54 46 27 48-18 1-17-16-2-17" fill="none" stroke="#111" stroke-width="17" stroke-linecap="round"/>
-    <path d="M72 120 78 54l53 39m43-1 48-43 7 73" fill="#080909" stroke="#090a0a" stroke-width="7" stroke-linejoin="round"/>
-    <path d="M88 91 83 68l29 22m74-2 26-25 3 28" fill="#4a4135"/>
-    <ellipse cx="151" cy="180" rx="82" ry="67" fill="#101111"/>
-    <ellipse cx="153" cy="119" rx="70" ry="63" fill="#111212"/>
-    <path d="M107 127c13-9 25-8 36 0m18 0c12-8 24-9 37 0" fill="none" stroke="#bfae86" stroke-width="5" stroke-linecap="round"/>
-    <ellipse class="cat-eye" cx="127" cy="128" rx="4" ry="8" fill="#d5c596"/>
-    <ellipse class="cat-eye" cx="179" cy="128" rx="4" ry="8" fill="#d5c596"/>
-    <path d="m148 143 7 0-3.5 5z" fill="#9f827b"/>
-    <path d="M152 148c-5 8-11 8-15 4m15-4c5 8 11 8 15 4" fill="none" stroke="#8d7b70" stroke-width="2" stroke-linecap="round"/>
-    <path d="M100 149 64 144m38 12-36 4m134-11 36-5m-38 17 36 4" fill="none" stroke="#81786a" stroke-width="2" stroke-linecap="round"/>
-    <path d="M114 187c5 21 21 31 37 31s31-10 36-31" fill="#171818"/>
-    <circle cx="221" cy="92" r="3" fill="#d9c79d"/><circle cx="236" cy="104" r="2" fill="#d9c79d"/>
+  return `<svg class="loki-art" viewBox="0 0 320 280" role="img" aria-label="Ilustracija črnega mačka Lokija" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="loki-fur" cx="42%" cy="28%" r="78%">
+        <stop stop-color="#30312f"/><stop offset=".48" stop-color="#171918"/><stop offset="1" stop-color="#090a0a"/>
+      </radialGradient>
+      <linearGradient id="loki-tail" x1="0" x2="1" y1="0" y2="1">
+        <stop stop-color="#242624"/><stop offset=".55" stop-color="#111312"/><stop offset="1" stop-color="#080909"/>
+      </linearGradient>
+      <radialGradient id="loki-eye" cx="38%" cy="28%" r="76%">
+        <stop stop-color="#fff0bd"/><stop offset=".48" stop-color="#ddc27e"/><stop offset="1" stop-color="#987747"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="154" cy="253" rx="91" ry="12" fill="#050606" opacity=".42"/>
+    <path class="cat-tail" d="M212 206c39 3 62 22 58 43-3 17-28 17-34 5-5-10 4-18 13-16" fill="none" stroke="url(#loki-tail)" stroke-width="25" stroke-linecap="round"/>
+    <path d="M83 200c-12-29-8-62 11-81 17-17 42-22 66-22 44 0 72 27 76 68 3 33-11 67-35 78-14 6-84 7-103-3-7-4-12-18-15-40Z" fill="url(#loki-fur)"/>
+    <path d="M119 174c4 23 14 43 31 54 19-11 29-31 34-54 9 10 14 25 12 40-3 20-20 31-46 31-28 0-45-11-48-31-2-15 4-30 17-40Z" fill="#242624" opacity=".72"/>
+    <path d="M105 228c10-8 22-9 32-1 5 4 7 11 5 17H99c-2-6 0-12 6-16Zm54 0c10-8 22-9 32-1 6 4 8 11 6 17h-43c-2-6 0-12 5-16Z" fill="#171918"/>
+    <path d="M97 118c-13-22-21-55-15-76 21 8 41 25 54 47m50 0c13-22 33-39 54-47 6 21-2 54-15 76" fill="#101211" stroke="#080909" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M94 105c-6-15-10-32-9-46 14 8 26 19 35 33m85 0c9-14 21-25 35-33 1 14-3 31-9 46" fill="#594a3d" opacity=".72"/>
+    <g class="cat-head">
+      <path d="M87 126c-1-24 5-43 20-55l-1 12c12-13 25-20 42-21l-5 10c13-7 27-8 41-4l-7 9c17 2 31 10 42 23l-1-12c15 12 22 31 21 53-1 39-30 67-75 70-46 2-75-26-77-65Z" fill="url(#loki-fur)"/>
+      <path d="M99 118c3-10 8-18 15-24m90 0c7 6 12 14 15 24" fill="none" stroke="#4a4b46" stroke-width="2" stroke-linecap="round" opacity=".65"/>
+      <path d="M109 139c8-11 21-15 33-9m20 0c12-6 25-2 33 9" fill="none" stroke="#a99a78" stroke-width="3.5" stroke-linecap="round"/>
+      <g class="cat-eye">
+        <ellipse cx="126" cy="140" rx="10" ry="13" fill="url(#loki-eye)"/>
+        <ellipse cx="126" cy="141" rx="3.1" ry="8.5" fill="#181713"/>
+        <circle cx="123" cy="136" r="2.1" fill="#fff9e8"/>
+      </g>
+      <g class="cat-eye">
+        <ellipse cx="194" cy="140" rx="10" ry="13" fill="url(#loki-eye)"/>
+        <ellipse cx="194" cy="141" rx="3.1" ry="8.5" fill="#181713"/>
+        <circle cx="191" cy="136" r="2.1" fill="#fff9e8"/>
+      </g>
+      <path d="M143 157c4-5 9-7 17-7s13 2 17 7c-5 9-11 13-17 13s-12-4-17-13Z" fill="#292322"/>
+      <path d="m155 155 9 0-4.5 5.5Z" fill="#b58d83"/>
+      <path d="M160 161c-5 8-11 10-17 6m17-6c5 8 11 10 17 6" fill="none" stroke="#a98f82" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M139 166c-12 1-22-2-30-8m72 8c12 1 22-2 30-8m-73 16-28 3m72-3 28 3" fill="none" stroke="#b2aa96" stroke-width="1.3" stroke-linecap="round" opacity=".8"/>
+      <path d="M156 105c2-5 4-8 7-10m-14 12c1-5 2-8 4-11" fill="none" stroke="#454640" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+      <path d="M101 179c-3 4-5 7-6 11m124-11c3 4 5 7 6 11" fill="none" stroke="#454640" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+    </g>
+    <path d="M128 205c6 8 12 12 20 14m16 0c8-2 14-6 20-14" fill="none" stroke="#41423d" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+    <path d="M119 239c5 2 10 2 15 0m39 0c5 2 10 2 15 0" fill="none" stroke="#4a4941" stroke-width="1.5" stroke-linecap="round"/>
   </svg>`;
 }
 
 function lokiWidget() {
-  return `<div class="loki-illustration">${catDrawing()}<span class="loki-name-tag">Loki <span>●</span></span></div>`;
+  return `<div class="loki-home-art">${catDrawing()}</div>`;
 }
 
 function upcomingEvents(limit = 3) {
@@ -260,31 +291,31 @@ function renderHome() {
   const lowStock = state.inventory.filter((item) => Number(item.quantity) <= Number(item.lowAt));
   const latestMemories = [...state.memories].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
   const pending = state.shopping.filter((item) => !item.purchased);
+  const monthExpenses = [...expenseMonth()].sort((a, b) => b.date.localeCompare(a.date));
+  const monthlyTotal = monthExpenses.reduce((sum, item) => sum + Number(item.amount), 0);
+  const latestExpense = monthExpenses[0];
+  const nextCare = upcomingCare(1)[0];
   const wishes = state.wishes;
   const notes = [...state.messages].reverse();
   return `
-    <section class="welcome-row">
-      <div><p class="eyebrow">VAJIN SKUPNI PROSTOR</p><h1>Dobro jutro, ${escapeHTML(currentUserName || "vidva")}.</h1><p>Vse, kar je pomembno vajinemu malemu svetu.</p></div>
-      <button class="button button-primary" data-action="quick-add">＋ Hitri dodaj</button>
-    </section>
-    <section class="home-hero">
-      <div class="hero-copy"><span class="eyebrow">DOMA JE TAM, KJER JE LOKI</span><h2>Vajin svet,<br />v svojem ritmu.</h2><p>Majhni opravki, skupni načrti in trenutki, ki jih želite obdržati.</p><div class="hero-actions"><button class="button button-primary button-small" data-page="calendar">Poglej vajin teden <span>→</span></button><span class="privacy-indicator"><i></i>${currentMode === "cloud" ? "Zasebno · sinhronizirano" : "Demo · samo ta brskalnik"}</span></div></div>
-      ${lokiWidget()}
-    </section>
     <section class="dashboard-grid">
       <article class="panel agenda-panel"><div class="panel-heading"><div><span class="eyebrow">NA SPREGLED</span><h2>Prihaja</h2></div><button class="text-button" data-page="calendar">Koledar →</button></div>
         ${upcoming.length ? `<div class="agenda-list">${upcoming.map(eventCard).join("")}</div>` : `<div class="empty-inline">Za zdaj ni prihajajočih dogodkov. <button class="text-button" data-action="new-event">Dodaj dogodek</button></div>`}
       </article>
-      <article class="panel loki-panel"><div class="panel-heading"><div><span class="eyebrow">MAČJI OPRAVKI</span><h2>Loki</h2></div><button class="text-button" data-page="loki">Odpri profil →</button></div>
-        ${lowStock.length ? `<div class="warning-banner"><span>!</span><div><strong>Čas je za zalogo</strong><small>${lowStock.map((item) => escapeHTML(item.name)).join(" · ")}</small></div></div>` : `<div class="good-banner"><span>✓</span><div><strong>Zaloge so v redu</strong><small>Loki ima vse, kar potrebuje.</small></div></div>`}
-        ${upcomingCare(1).map((record) => `<div class="care-reminder"><span class="reminder-dot"></span><div><strong>${escapeHTML(record.title)}</strong><small>${formatDate(record.nextDate)} · ${escapeHTML(record.type)}</small></div></div>`).join("")}
+      <article class="panel shopping-panel"><div class="panel-heading"><div><span class="eyebrow">SKUPNI SEZNAM</span><h2>Za v trgovino <span class="count-badge">${pending.length}</span></h2></div><button class="text-button" data-page="shopping">Seznam →</button></div>
+        ${pending.length ? `<div class="home-shopping-list">${pending.slice(0, 4).map((item) => `<div class="home-shopping-row"><span class="tiny-check"></span><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(`${item.quantity} ${item.unit || "kos"}`)}</small></div>`).join("")}</div>` : `<div class="empty-inline">Seznam je prazen. <button class="text-button" data-action="new-shopping">Dodaj izdelek</button></div>`}
       </article>
       <article class="panel memory-panel"><div class="panel-heading"><div><span class="eyebrow">UJETI TRENUTKI</span><h2>Nedavni spomini</h2></div><button class="text-button" data-page="memories">Vsi spomini →</button></div>
         ${latestMemories.length ? `<div class="mini-memory-grid">${latestMemories.map((memory) => `<button class="mini-memory" data-page="memories"><img src="${memoryImage(memory)}" alt="${escapeHTML(memory.caption)}" /><span><strong>${escapeHTML(memory.caption)}</strong><small>${formatDate(memory.date, { day: "numeric", month: "short" })}</small></span></button>`).join("")}</div>` : `<div class="empty-inline">Prvi spomin vaju še čaka. <button class="text-button" data-action="new-memory">Dodaj fotografijo</button></div>`}
       </article>
-      <article class="panel shopping-panel"><div class="panel-heading"><div><span class="eyebrow">SKUPNI SEZNAM</span><h2>Za v trgovino <span class="count-badge">${pending.length}</span></h2></div><button class="text-button" data-page="shopping">Seznam →</button></div>
-        ${pending.length ? `<div class="home-shopping-list">${pending.slice(0, 4).map((item) => `<div class="home-shopping-row"><span class="tiny-check"></span><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(`${item.quantity} ${item.unit || "kos"}`)}</small></div>`).join("")}</div>` : `<div class="empty-inline">Seznam je prazen. <button class="text-button" data-action="new-shopping">Dodaj izdelek</button></div>`}
+      <article class="panel expense-home-panel"><div class="panel-heading"><div><span class="eyebrow">SKUPNI PREGLED</span><h2>Stroški</h2></div><button class="text-button" data-page="expenses">Podrobnosti →</button></div>
+        <div class="expense-home-total"><strong>${money(monthlyTotal)}</strong><span>ta mesec</span></div>
+        ${latestExpense ? `<div class="expense-home-latest"><span>${escapeHTML(latestExpense.description)}</span><strong>${money(latestExpense.amount)}</strong></div>` : `<div class="empty-inline">Ta mesec še ni zabeleženih stroškov.</div>`}
       </article>
+      <article class="panel loki-home-panel"><div class="loki-home-portrait">${lokiWidget()}</div><div class="loki-home-copy">
+        <div class="panel-heading"><div><span class="eyebrow">DOMAČI NADZORNIK</span><h2>Loki</h2></div><button class="text-button" data-page="loki">Profil →</button></div>
+        <p>${lowStock.length ? `${lowStock.length} ${lowStock.length === 1 ? "izdelek potrebuje" : "izdelka potrebujeta"} zalogo` : "Zaloge so v redu"}${nextCare ? ` · ${escapeHTML(nextCare.title)} ${formatDate(nextCare.nextDate, { day: "numeric", month: "short" })}` : ""}</p>
+      </div></article>
     </section>
     <section class="extras-grid">
       <article class="panel small-panel"><div class="panel-heading"><div><span class="eyebrow">KO SE TI ZAHOTI</span><h2>Skupni načrti</h2></div><button class="text-button" data-action="new-wish">＋ Dodaj</button></div>
