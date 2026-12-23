@@ -4,7 +4,7 @@ A responsive shared-life dashboard for two partners, with a special corner for L
 
 ## Preview
 
-Open `index.html` directly, or serve this folder locally:
+Open `index.html` directly for a quick demo, or serve this folder locally:
 
 ```sh
 python3 -m http.server 8000
@@ -13,6 +13,12 @@ python3 -m http.server 8000
 Visit `http://localhost:8000`. Choose **Vstopi kot Ana** or **Vstopi kot Luka** to explore realistic demo data. Demo mode is deliberately local to the current browser and does not sync accounts or devices. Demo changes are stored in `localStorage`; clearing browser data removes them.
 
 The site remains static and deployable through the included GitHub Pages workflow. The Supabase JavaScript client and Google Fonts are optional network resources; the demo remains usable if they cannot load.
+
+## Installable app
+
+The site includes a web app manifest, Loki app icons, and a service worker for its static app shell. On GitHub Pages, open `https://ana-rezek.github.io/our-little-world/` in a supported browser and use its install/add-to-home-screen option. On iOS, use Safari's **Share → Add to Home Screen**. The app launches in standalone mode; its shell can load offline after the first visit.
+
+Only the app shell and static assets are cached. Supabase requests, authentication tokens, private user data, and API responses are never cached by the service worker. Service workers require HTTPS (or localhost); they are not available when opening the HTML file directly.
 
 ## Supabase setup
 
