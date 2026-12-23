@@ -41,5 +41,6 @@ If credentials or the Supabase client are unavailable, the app offers demo mode 
 - Shared categorized shopping list with quantities, attribution and purchase status.
 - Expense tracking with equal or custom percentage splits and monthly category totals.
 - Shared calendar for events, birthdays, appointments and treatments.
+- Edit and delete controls for shared memories, shopping, expenses, calendar events, Loki's care records, plans and notes; deleting a cloud memory also removes its photo from Supabase Storage.
 - Quick Add for memories, events, shopping and expenses.
 - Preserved legacy “open when…” notes and shared plans, accessible from Home.

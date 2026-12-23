@@ -169,13 +169,15 @@ async function persistState() {
   }
   if (currentMode !== "cloud" || !cloudHouseholdId) return false;
   $("#sync-state").textContent = "Sinhroniziram …";
-  const { error } = await supabaseClient.from("household_state")
-    .update({ data: stateForCloud(), updated_by: cloudUserId, updated_at: new Date().toISOString() })
-    .eq("household_id", cloudHouseholdId);
-  if (error) {
+  try {
+    const { error } = await supabaseClient.from("household_state")
+      .update({ data: stateForCloud(), updated_by: cloudUserId, updated_at: new Date().toISOString() })
+      .eq("household_id", cloudHouseholdId);
+    if (error) throw error;
+  } catch (error) {
     console.error("Skupnih podatkov ni bilo mogoče sinhronizirati:", error);
     $("#sync-state").textContent = "Sinhronizacija ni uspela";
-    showToast(`Shranjevanje v Supabase ni uspelo: ${error.message}`);
+    showToast(`Shranjevanje v Supabase ni uspelo: ${error.message || "Preveri povezavo in poskusi znova."}`);
     return false;
   }
   $("#sync-state").textContent = "Sinhronizirano";
@@ -190,6 +192,7 @@ async function commitState(change, successMessage) {
   else if (successMessage) showToast(successMessage);
   await signPhotoUrls();
   renderPage();
+  return saved;
 }
 
 function setPage(page) {
@@ -223,6 +226,11 @@ function sectionHeading(eyebrow, title, description, action = "") {
 
 function buttonAction(action, label, style = "button-quiet", extra = "") {
   return `<button class="button ${style} button-small" data-action="${action}" ${extra}>${label}</button>`;
+}
+
+function itemActions(type, id, label) {
+  const name = label || type;
+  return `<div class="row-actions"><button class="icon-button row-edit" data-action="edit-${type}" data-id="${escapeHTML(id)}" aria-label="Uredi ${escapeHTML(name)}" title="Uredi">✎</button><button class="icon-button row-delete" data-action="delete-${type}" data-id="${escapeHTML(id)}" aria-label="Izbriši ${escapeHTML(name)}" title="Izbriši">×</button></div>`;
 }
 
 function catDrawing() {
@@ -311,17 +319,17 @@ function renderHome() {
     </section>
     <section class="extras-grid">
       <article class="panel small-panel"><div class="panel-heading"><div><span class="eyebrow">KO SE TI ZAHOTI</span><h2>Skupni načrti</h2></div><button class="text-button" data-action="new-wish">＋ Dodaj</button></div>
-        ${wishes.length ? wishes.map((wish) => `<div class="legacy-row"><button class="legacy-toggle" data-action="toggle-wish" data-id="${wish.id}"><span class="wish-marker ${wish.done ? "done" : ""}">${wish.done ? "✓" : ""}</span><span><strong>${escapeHTML(wish.title)}</strong><small>${wish.done ? "Opravljeno" : escapeHTML(wish.note || "Na seznamu želja")}</small></span></button><button class="icon-button row-delete" data-action="delete-wish" data-id="${wish.id}" aria-label="Odstrani načrt">×</button></div>`).join("") : `<div class="empty-inline">Dodajta nekaj, kar bi rada doživela. <button class="text-button" data-action="new-wish">Dodaj načrt</button></div>`}
+        ${wishes.length ? wishes.map((wish) => `<div class="legacy-row"><button class="legacy-toggle" data-action="toggle-wish" data-id="${wish.id}"><span class="wish-marker ${wish.done ? "done" : ""}">${wish.done ? "✓" : ""}</span><span><strong>${escapeHTML(wish.title)}</strong><small>${wish.done ? "Opravljeno" : escapeHTML(wish.note || "Na seznamu želja")}</small></span></button>${itemActions("wish", wish.id, "načrt")}</div>`).join("") : `<div class="empty-inline">Dodajta nekaj, kar bi rada doživela. <button class="text-button" data-action="new-wish">Dodaj načrt</button></div>`}
       </article>
       <article class="panel small-panel"><div class="panel-heading"><div><span class="eyebrow">MAJHNA POZORNOST</span><h2>Sporočilca</h2></div><button class="text-button" data-action="new-note">＋ Napiši</button></div>
-        ${notes.length ? notes.map((note) => `<button class="legacy-note" data-action="toggle-note" data-id="${note.id}"><span class="note-icon">↗</span><span><strong>${escapeHTML(note.title)}</strong><small>${note.open ? escapeHTML(note.body) : `Odpri, ko ${escapeHTML(note.openWhen)}`}</small></span></button>`).join("") : `<div class="empty-inline">Shrani nekaj lepih besed za pozneje. <button class="text-button" data-action="new-note">Napiši sporočilce</button></div>`}
+        ${notes.length ? notes.map((note) => `<div class="legacy-note"><button class="legacy-note-toggle" data-action="toggle-note" data-id="${note.id}"><span class="note-icon">↗</span><span><strong>${escapeHTML(note.title)}</strong><small>${note.open ? escapeHTML(note.body) : `Odpri, ko ${escapeHTML(note.openWhen)}`}</small></span></button>${itemActions("note", note.id, "sporočilce")}</div>`).join("") : `<div class="empty-inline">Shrani nekaj lepih besed za pozneje. <button class="text-button" data-action="new-note">Napiši sporočilce</button></div>`}
       </article>
     </section>`;
 }
 
 function eventCard(event) {
   const date = new Date(`${event.date}T12:00:00`);
-  return `<div class="agenda-item"><div class="date-tile"><strong>${new Intl.DateTimeFormat("sl-SI", { day: "2-digit" }).format(date)}</strong><small>${new Intl.DateTimeFormat("sl-SI", { month: "short" }).format(date)}</small></div><div class="agenda-copy"><strong>${escapeHTML(event.title)}</strong><small>${escapeHTML(event.category)}${event.time ? ` · ${escapeHTML(event.time)}` : ""}</small></div><span class="agenda-dot ${event.category.toLowerCase().includes("loki") || event.category === "Veterinar" ? "dot-olive" : ""}"></span></div>`;
+  return `<div class="agenda-item"><div class="date-tile"><strong>${new Intl.DateTimeFormat("sl-SI", { day: "2-digit" }).format(date)}</strong><small>${new Intl.DateTimeFormat("sl-SI", { month: "short" }).format(date)}</small></div><div class="agenda-copy"><strong>${escapeHTML(event.title)}</strong><small>${escapeHTML(event.category)}${event.time ? ` · ${escapeHTML(event.time)}` : ""}</small></div>${itemActions("event", event.id, "dogodek")}</div>`;
 }
 
 function memoryImage(memory) {
@@ -335,7 +343,7 @@ function renderMemories() {
   const photos = [...filtered].sort((a, b) => b.date.localeCompare(a.date));
   return `${sectionHeading("VAJINI TRENUTKI", "Spomini", "Fotografije, datumi in drobni detajli, ki jih je lepo obdržati.", `${buttonAction("new-album", "＋ Nov album")} <button class="button button-primary button-small" data-action="new-memory">＋ Dodaj spomin</button>`)}
     <div class="filter-row">${albums.map((album) => `<button class="filter-chip ${activeAlbum === album ? "active" : ""}" data-album="${escapeHTML(album)}">${escapeHTML(album)}</button>`).join("")}</div>
-    ${photos.length ? `<section class="memory-grid">${photos.map((memory) => `<article class="memory-card"><img src="${escapeHTML(memoryImage(memory))}" alt="${escapeHTML(memory.caption)}" /><div class="memory-card-body"><div class="memory-card-top"><div><h3>${escapeHTML(memory.caption)}</h3><time>${formatDate(memory.date)}</time></div><button class="heart-button ${memory.favorite ? "liked" : ""}" data-action="toggle-favorite" data-id="${memory.id}" aria-label="${memory.favorite ? "Odstrani iz priljubljenih" : "Dodaj med priljubljene"}">${memory.favorite ? "★" : "☆"}</button></div>${memory.description ? `<p class="memory-description">${escapeHTML(memory.description)}</p>` : ""}<span class="album-tag">${escapeHTML(memory.album)}</span><form class="comment-form" data-memory-id="${memory.id}"><input name="comment" maxlength="120" placeholder="Dodaj komentar ..." aria-label="Komentar" required /><button aria-label="Pošlji komentar">↗</button></form>${memory.comments?.length ? `<div class="comment-list">${memory.comments.map((comment) => `<p>${escapeHTML(comment)}</p>`).join("")}</div>` : ""}</div></article>`).join("")}</section>` : `<div class="empty-state"><span>▧</span>${state.memories.length ? "V tem albumu še ni fotografij." : "Tukaj se bo počasi nabrala vajina zgodba."}<br /><button class="button button-small button-soft" style="margin-top:13px" data-action="new-memory">Dodaj prvi spomin</button></div>`}
+    ${photos.length ? `<section class="memory-grid">${photos.map((memory) => `<article class="memory-card"><img src="${escapeHTML(memoryImage(memory))}" alt="${escapeHTML(memory.caption)}" /><div class="memory-card-body"><div class="memory-card-top"><div><h3>${escapeHTML(memory.caption)}</h3><time>${formatDate(memory.date)}</time></div><button class="heart-button ${memory.favorite ? "liked" : ""}" data-action="toggle-favorite" data-id="${memory.id}" aria-label="${memory.favorite ? "Odstrani iz priljubljenih" : "Dodaj med priljubljene"}">${memory.favorite ? "★" : "☆"}</button></div>${memory.description ? `<p class="memory-description">${escapeHTML(memory.description)}</p>` : ""}<div class="memory-card-actions"><span class="album-tag">${escapeHTML(memory.album)}</span>${itemActions("memory", memory.id, "spomin")}</div><form class="comment-form" data-memory-id="${memory.id}"><input name="comment" maxlength="120" placeholder="Dodaj komentar ..." aria-label="Komentar" required /><button aria-label="Pošlji komentar">↗</button></form>${memory.comments?.length ? `<div class="comment-list">${memory.comments.map((comment) => `<p>${escapeHTML(comment)}</p>`).join("")}</div>` : ""}</div></article>`).join("")}</section>` : `<div class="empty-state"><span>▧</span>${state.memories.length ? "V tem albumu še ni fotografij." : "Tukaj se bo počasi nabrala vajina zgodba."}<br /><button class="button button-small button-soft" style="margin-top:13px" data-action="new-memory">Dodaj prvi spomin</button></div>`}
     <section class="timeline-section"><div class="panel-heading"><div><span class="eyebrow">S SKUPNIMI DATUMI</span><h2>Časovnica</h2></div></div>${photos.length ? `<div class="timeline">${photos.map((memory) => `<div class="timeline-item"><span class="timeline-marker"></span><time>${formatDate(memory.date, { day: "numeric", month: "long", year: "numeric" })}</time><strong>${escapeHTML(memory.caption)}</strong><small>${escapeHTML(memory.album)}</small></div>`).join("")}</div>` : `<p class="muted-copy">Dodajta fotografijo in začnita graditi časovnico.</p>`}</section>`;
 }
 
@@ -347,14 +355,14 @@ function renderLoki() {
     <section class="loki-summary"><div class="loki-summary-art">${catDrawing()}</div><div><span class="eyebrow">URADNI NADZORNIK DOMA</span><h2>Loki</h2><p>Črni kožuh, velika osebnost in zelo jasna mnenja o večerji.</p><div class="loki-pills"><span>● Notranji maček</span><span>● Kralj kavča</span></div></div><div class="loki-summary-stat"><strong>${state.inventory.length}</strong><small>zalogovanih izdelkov</small><strong>${health.length}</strong><small>zdravstvenih zapisov</small></div></section>
     <section class="dashboard-grid loki-dashboard">
       <article class="panel"><div class="panel-heading"><div><span class="eyebrow">HRANA IN POTREBŠČINE</span><h2>Zaloga <span class="count-badge">${low.length} nizko</span></h2></div><button class="text-button" data-action="new-inventory">＋ Dodaj</button></div>
-        ${state.inventory.length ? `<div class="inventory-list">${state.inventory.map((item) => `<div class="inventory-row"><span class="inventory-icon">${item.category === "Pesek" ? "◌" : item.category === "Priboljški" ? "✳" : "◍"}</span><div class="inventory-copy"><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.category)}</small></div><strong class="stock-amount ${Number(item.quantity) <= Number(item.lowAt) ? "stock-low" : ""}">${escapeHTML(item.quantity)} <small>${escapeHTML(item.unit)}</small></strong><button class="icon-button row-delete" data-action="delete-inventory" data-id="${item.id}" aria-label="Odstrani zalogo">×</button></div>`).join("")}</div>` : `<div class="empty-inline">Dodajta hrano, pesek in priboljške za Loki.</div>`}
+        ${state.inventory.length ? `<div class="inventory-list">${state.inventory.map((item) => `<div class="inventory-row"><span class="inventory-icon">${item.category === "Pesek" ? "◌" : item.category === "Priboljški" ? "✳" : "◍"}</span><div class="inventory-copy"><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.category)}</small></div><strong class="stock-amount ${Number(item.quantity) <= Number(item.lowAt) ? "stock-low" : ""}">${escapeHTML(item.quantity)} <small>${escapeHTML(item.unit)}</small></strong>${itemActions("inventory", item.id, "zalogo")}</div>`).join("")}</div>` : `<div class="empty-inline">Dodajta hrano, pesek in priboljške za Loki.</div>`}
       </article>
       <article class="panel"><div class="panel-heading"><div><span class="eyebrow">OPOMNIKI</span><h2>Prihaja</h2></div><button class="text-button" data-action="new-health">＋ Dodaj</button></div>
-        ${care.length ? `<div class="care-list">${care.map((record) => `<div class="care-reminder care-card"><span class="reminder-dot"></span><div><strong>${escapeHTML(record.title)}</strong><small>${formatDate(record.nextDate)} · ${escapeHTML(record.type)}</small></div><button class="icon-button row-delete" data-action="delete-health" data-id="${record.id}" aria-label="Odstrani opomnik">×</button></div>`).join("")}</div>` : `<div class="empty-inline">Ni načrtovanih obiskov ali zdravljenj.</div>`}
+        ${care.length ? `<div class="care-list">${care.map((record) => `<div class="care-reminder care-card"><span class="reminder-dot"></span><div><strong>${escapeHTML(record.title)}</strong><small>${formatDate(record.nextDate)} · ${escapeHTML(record.type)}</small></div>${itemActions("health", record.id, "opomnik")}</div>`).join("")}</div>` : `<div class="empty-inline">Ni načrtovanih obiskov ali zdravljenj.</div>`}
       </article>
     </section>
     <section class="panel table-panel"><div class="panel-heading"><div><span class="eyebrow">ZDRAVJE IN NEGA</span><h2>Zdravstveni zapisi</h2></div><button class="text-button" data-action="new-health">＋ Dodaj zapis</button></div>
-      ${health.length ? `<div class="health-list">${health.map((record) => `<article class="health-row"><span class="health-icon">${record.type === "Veterinar" ? "✚" : "◷"}</span><div><strong>${escapeHTML(record.title)}</strong><small>${escapeHTML(record.type)} · ${formatDate(record.date)}</small>${record.notes ? `<p>${escapeHTML(record.notes)}</p>` : ""}</div><div class="health-next">${record.nextDate ? `<small>NASLEDNJI OPOMNIK</small><strong>${formatDate(record.nextDate)}</strong>` : `<small>BREZ OPOMNIKA</small>`}</div></article>`).join("")}</div>` : `<div class="empty-inline">Dodajta cepljenja, ampule, zdravila ali obiske pri veterinarju.</div>`}
+      ${health.length ? `<div class="health-list">${health.map((record) => `<article class="health-row"><span class="health-icon">${record.type === "Veterinar" ? "✚" : "◷"}</span><div><strong>${escapeHTML(record.title)}</strong><small>${escapeHTML(record.type)} · ${formatDate(record.date)}</small>${record.notes ? `<p>${escapeHTML(record.notes)}</p>` : ""}</div><div class="health-next">${record.nextDate ? `<small>NASLEDNJI OPOMNIK</small><strong>${formatDate(record.nextDate)}</strong>` : `<small>BREZ OPOMNIKA</small>`}</div>${itemActions("health", record.id, "zdravstveni zapis")}</article>`).join("")}</div>` : `<div class="empty-inline">Dodajta cepljenja, ampule, zdravila ali obiske pri veterinarju.</div>`}
     </section>`;
 }
 
@@ -364,7 +372,7 @@ function renderShopping() {
   return `${sectionHeading("NAJIN SKUPNI SEZNAM", "Nakupi", `${openCount} stvari čaka na naslednji obisk trgovine.`, `<button class="button button-primary button-small" data-action="new-shopping">＋ Dodaj izdelek</button>`)}
     <div class="filter-row">${["Vsi", ...shoppingCategories].map((category) => `<button class="filter-chip ${shoppingFilter === category ? "active" : ""}" data-shopping-filter="${escapeHTML(category)}">${escapeHTML(category)}</button>`).join("")}</div>
     <section class="panel shopping-list-panel"><div class="panel-heading"><div><span class="eyebrow">SKUPAJ V GOSPODINJSTVU</span><h2>Seznam <span class="count-badge">${openCount} odprtih</span></h2></div><span class="muted-copy">${state.shopping.length} izdelkov</span></div>
-      ${items.length ? `<div class="shopping-list">${items.map((item) => `<article class="shopping-row ${item.purchased ? "purchased" : ""}"><button class="check-button ${item.purchased ? "checked" : ""}" data-action="toggle-purchased" data-id="${item.id}" aria-label="${item.purchased ? "Označi kot potrebno" : "Označi kot kupljeno"}">${item.purchased ? "✓" : ""}</button><div class="shopping-item-copy"><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.category)} · dodal/-a ${escapeHTML(item.addedBy || "Vidva")}${item.purchasedBy ? ` · kupil/-a ${escapeHTML(item.purchasedBy)}` : ""}</small></div><span class="quantity-pill">${escapeHTML(item.quantity)} ${escapeHTML(item.unit || "kos")}</span><button class="icon-button row-delete" data-action="delete-shopping" data-id="${item.id}" aria-label="Odstrani izdelek">×</button></article>`).join("")}</div>` : `<div class="empty-state"><span>□</span>Za ta filter ni izdelkov.<br /><button class="button button-small button-soft" style="margin-top:13px" data-action="new-shopping">Dodaj na seznam</button></div>`}
+      ${items.length ? `<div class="shopping-list">${items.map((item) => `<article class="shopping-row ${item.purchased ? "purchased" : ""}"><button class="check-button ${item.purchased ? "checked" : ""}" data-action="toggle-purchased" data-id="${item.id}" aria-label="${item.purchased ? "Označi kot potrebno" : "Označi kot kupljeno"}">${item.purchased ? "✓" : ""}</button><div class="shopping-item-copy"><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.category)} · dodal/-a ${escapeHTML(item.addedBy || "Vidva")}${item.purchasedBy ? ` · kupil/-a ${escapeHTML(item.purchasedBy)}` : ""}</small></div><span class="quantity-pill">${escapeHTML(item.quantity)} ${escapeHTML(item.unit || "kos")}</span>${itemActions("shopping", item.id, "izdelek")}</article>`).join("")}</div>` : `<div class="empty-state"><span>□</span>Za ta filter ni izdelkov.<br /><button class="button button-small button-soft" style="margin-top:13px" data-action="new-shopping">Dodaj na seznam</button></div>`}
     </section>`;
 }
 
@@ -386,7 +394,7 @@ function renderExpenses() {
       <article class="panel paid-panel"><div class="panel-heading"><div><span class="eyebrow">KDO JE PLAČAL</span><h2>Prispevki</h2></div></div>${paid.map((item, index) => `<div class="paid-person"><span class="avatar ${index ? "avatar-olive" : "avatar-sand"}">${escapeHTML(item.name.slice(0, 1).toUpperCase())}</span><div><strong>${escapeHTML(item.name)}</strong><small>Ta mesec</small></div><b>${money(item.total)}</b></div>`).join("")}</article>
     </section>
     <section class="panel table-panel"><div class="panel-heading"><div><span class="eyebrow">PODROBNOSTI</span><h2>Ta mesec</h2></div><span class="muted-copy">${new Intl.DateTimeFormat("sl-SI", { month: "long", year: "numeric" }).format(new Date())}</span></div>
-      ${expenses.length ? `<div class="expense-list">${expenses.map((item) => `<article class="expense-row"><span class="expense-icon">${item.category === "Loki" ? "✳" : item.category === "Živila" ? "◍" : "◫"}</span><div class="expense-copy"><strong>${escapeHTML(item.description)}</strong><small>${formatDate(item.date, { day: "numeric", month: "short" })} · ${escapeHTML(item.category)} · plačal/-a ${escapeHTML(item.payer)}</small><small>Delitev ${item.split === "custom" ? `${escapeHTML(item.shareA)}% / ${escapeHTML(item.shareB)}%` : "50% / 50%"}</small></div><strong class="expense-amount">${money(item.amount)}</strong><button class="icon-button row-delete" data-action="delete-expense" data-id="${item.id}" aria-label="Odstrani strošek">×</button></article>`).join("")}</div>` : `<div class="empty-inline">Ta mesec še ni stroškov. <button class="text-button" data-action="new-expense">Zabeleži prvega</button></div>`}
+      ${expenses.length ? `<div class="expense-list">${expenses.map((item) => `<article class="expense-row"><span class="expense-icon">${item.category === "Loki" ? "✳" : item.category === "Živila" ? "◍" : "◫"}</span><div class="expense-copy"><strong>${escapeHTML(item.description)}</strong><small>${formatDate(item.date, { day: "numeric", month: "short" })} · ${escapeHTML(item.category)} · plačal/-a ${escapeHTML(item.payer)}</small><small>Delitev ${item.split === "custom" ? `${escapeHTML(item.shareA)}% / ${escapeHTML(item.shareB)}%` : "50% / 50%"}</small></div><strong class="expense-amount">${money(item.amount)}</strong>${itemActions("expense", item.id, "strošek")}</article>`).join("")}</div>` : `<div class="empty-inline">Ta mesec še ni stroškov. <button class="text-button" data-action="new-expense">Zabeleži prvega</button></div>`}
     </section>`;
 }
 
@@ -404,7 +412,7 @@ function renderCalendar() {
   return `${sectionHeading("DATUMI ZA VAJU", "Koledar", "Dogodki, obletnice in vsi pomembni Loki-jevi obiski.", `<button class="button button-primary button-small" data-action="new-event">＋ Dodaj dogodek</button>`)}
     <section class="calendar-summary"><div class="calendar-month-mark"><span>${new Intl.DateTimeFormat("sl-SI", { month: "short" }).format(new Date()).toUpperCase()}</span><strong>${new Date().getFullYear()}</strong></div><div><span class="eyebrow">TA MESEC</span><h2>${monthEvents.length} načrtovanih dogodkov</h2><p>Vajina skupna agenda, na enem mestu.</p></div><button class="button button-quiet button-small" data-action="new-event">＋ Nov dogodek</button></section>
     <section class="panel table-panel"><div class="panel-heading"><div><span class="eyebrow">AGENDA</span><h2>Prihajajoči datumi</h2></div><button class="text-button" data-action="new-event">Dodaj datum →</button></div>
-      ${events.length ? `<div class="calendar-list">${events.map((event) => `<article class="calendar-row"><div class="calendar-date"><strong>${new Intl.DateTimeFormat("sl-SI", { day: "2-digit" }).format(new Date(`${event.date}T12:00:00`))}</strong><small>${new Intl.DateTimeFormat("sl-SI", { month: "short" }).format(new Date(`${event.date}T12:00:00`))}</small></div><span class="event-type ${event.category === "Veterinar" || event.category === "Loki" ? "event-loki" : ""}">${escapeHTML(event.category)}</span><div class="calendar-copy"><strong>${escapeHTML(event.title)}</strong><small>${escapeHTML(event.description || "")}</small></div><span class="calendar-time">${escapeHTML(event.time || "")}</span><button class="icon-button row-delete" data-action="${event.isHealthReminder ? "delete-health" : "delete-event"}" data-id="${event.id}" aria-label="Odstrani dogodek">×</button></article>`).join("")}</div>` : `<div class="empty-state"><span>▦</span>Koledar je še prazen.<br /><button class="button button-small button-soft" style="margin-top:13px" data-action="new-event">Dodaj prvi dogodek</button></div>`}
+      ${events.length ? `<div class="calendar-list">${events.map((event) => `<article class="calendar-row"><div class="calendar-date"><strong>${new Intl.DateTimeFormat("sl-SI", { day: "2-digit" }).format(new Date(`${event.date}T12:00:00`))}</strong><small>${new Intl.DateTimeFormat("sl-SI", { month: "short" }).format(new Date(`${event.date}T12:00:00`))}</small></div><span class="event-type ${event.category === "Veterinar" || event.category === "Loki" ? "event-loki" : ""}">${escapeHTML(event.category)}</span><div class="calendar-copy"><strong>${escapeHTML(event.title)}</strong><small>${escapeHTML(event.description || "")}</small></div><span class="calendar-time">${escapeHTML(event.time || "")}</span>${itemActions(event.isHealthReminder ? "health" : "event", event.id, event.isHealthReminder ? "opomnik" : "dogodek")}</article>`).join("")}</div>` : `<div class="empty-state"><span>▦</span>Koledar je še prazen.<br /><button class="button button-small button-soft" style="margin-top:13px" data-action="new-event">Dodaj prvi dogodek</button></div>`}
     </section>`;
 }
 
@@ -556,10 +564,11 @@ async function signPhotoUrls() {
   }
 }
 
-function openDialog(type) {
+function openDialog(type, id = "") {
   const form = $("#action-form");
   const dialog = $("#action-dialog");
   form.dataset.formType = type;
+  form.dataset.recordId = id;
   if (type === "quick") {
     form.innerHTML = `<button type="button" class="modal-close" data-close-dialog aria-label="Zapri">×</button><p class="eyebrow">HITRO USTVARI</p><h2>Kaj dodava?</h2><div class="quick-grid">
       <button type="button" data-action="quick-type" data-type="expense"><span>€</span><strong>Strošek</strong></button>
@@ -570,17 +579,36 @@ function openDialog(type) {
     if (!dialog.open) dialog.showModal();
     return;
   }
-  const titles = { memory: "Shrani spomin", event: "Dodaj dogodek", shopping: "Dodaj na seznam", expense: "Zabeleži strošek", album: "Ustvari album", inventory: "Dodaj zalogo", health: "Zdravstveni zapis", note: "Napiši sporočilce", wish: "Dodaj skupni načrt" };
+  const collections = { memory: "memories", event: "events", shopping: "shopping", expense: "expenses", inventory: "inventory", health: "health", note: "messages", wish: "wishes" };
+  const record = id ? state[collections[type]]?.find((item) => item.id === id) : null;
+  if (id && !record) {
+    showToast("Tega vnosa ni bilo mogoče najti.");
+    return;
+  }
+  const field = (key) => escapeHTML(record?.[key] ?? "");
+  const option = (items, selected) => items.map((item) => `<option value="${escapeHTML(item)}" ${item === selected ? "selected" : ""}>${escapeHTML(item)}</option>`).join("");
+  const titles = {
+    memory: id ? "Uredi spomin" : "Shrani spomin",
+    event: id ? "Uredi dogodek" : "Dodaj dogodek",
+    shopping: id ? "Uredi izdelek" : "Dodaj na seznam",
+    expense: id ? "Uredi strošek" : "Zabeleži strošek",
+    album: "Ustvari album",
+    inventory: id ? "Uredi zalogo" : "Dodaj zalogo",
+    health: id ? "Uredi zdravstveni zapis" : "Zdravstveni zapis",
+    note: id ? "Uredi sporočilce" : "Napiši sporočilce",
+    wish: id ? "Uredi skupni načrt" : "Dodaj skupni načrt",
+  };
+  const albums = [...new Set([...(state.albums || memoryAlbums), record?.album].filter(Boolean))];
   const content = {
-    memory: `<label>Fotografija<input name="photo" type="file" accept="image/*" required /></label><label>Naslov<input name="caption" maxlength="120" placeholder="Kaj si želita zapomniti?" required /></label><label>Opis <span class="optional">(neobvezno)</span><textarea name="description" rows="2" maxlength="250" placeholder="Dodaj majhen detajl ..."></textarea></label><div class="form-row"><label>Datum<input name="date" type="date" value="${dateOffset(0)}" required /></label><label>Album<select name="album">${(state.albums || memoryAlbums).map((item) => `<option>${escapeHTML(item)}</option>`).join("")}</select></label></div>`,
-    event: `<label>Ime dogodka<input name="title" maxlength="100" placeholder="Na primer: obisk veterinarja" required /></label><div class="form-row"><label>Datum<input name="date" type="date" value="${dateOffset(0)}" required /></label><label>Ura<input name="time" type="time" /></label></div><label>Kategorija<select name="category"><option>Najino</option><option>Rojstni dan</option><option>Obletnica</option><option>Veterinar</option><option>Loki</option><option>Drugo</option></select></label><label>Opis<input name="description" maxlength="180" placeholder="Podrobnosti (neobvezno)" /></label>`,
-    shopping: `<label>Izdelek<input name="name" maxlength="100" placeholder="Kaj potrebujeta?" required /></label><div class="form-row"><label>Količina<input name="quantity" type="number" min="0.1" step="0.1" value="1" required /></label><label>Enota<input name="unit" maxlength="16" value="kos" required /></label></div><label>Kategorija<select name="category">${shoppingCategories.map((item) => `<option>${item}</option>`).join("")}</select></label>`,
-    expense: `<label>Opis<input name="description" maxlength="100" placeholder="Na primer: tedenski nakup" required /></label><div class="form-row"><label>Znesek (€)<input name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required /></label><label>Datum<input name="date" type="date" value="${dateOffset(0)}" required /></label></div><label>Kategorija<select name="category">${expenseCategories.map((item) => `<option>${item}</option>`).join("")}</select></label><label>Kdo je plačal?<select name="payer">${state.names.map((name) => `<option>${escapeHTML(name)}</option>`).join("")}</select></label><label>Delitev<select name="split"><option value="equal">Enako · 50 / 50</option><option value="custom">Po meri</option></select></label><div class="form-row split-fields" hidden><label>${escapeHTML(state.names[0])} (%)<input name="shareA" type="number" min="0" max="100" value="50" /></label><label>${escapeHTML(state.names[1])} (%)<input name="shareB" type="number" min="0" max="100" value="50" /></label></div>`,
+    memory: `${id ? "" : '<label>Fotografija<input name="photo" type="file" accept="image/*" required /></label>'}<label>Naslov<input name="caption" maxlength="120" placeholder="Kaj si želita zapomniti?" value="${field("caption")}" required /></label><label>Opis <span class="optional">(neobvezno)</span><textarea name="description" rows="2" maxlength="250" placeholder="Dodaj majhen detajl ...">${field("description")}</textarea></label><div class="form-row"><label>Datum<input name="date" type="date" value="${field("date") || dateOffset(0)}" required /></label><label>Album<select name="album">${option(albums, record?.album || albums[0])}</select></label></div>`,
+    event: `<label>Ime dogodka<input name="title" maxlength="100" placeholder="Na primer: obisk veterinarja" value="${field("title")}" required /></label><div class="form-row"><label>Datum<input name="date" type="date" value="${field("date") || dateOffset(0)}" required /></label><label>Ura<input name="time" type="time" value="${field("time")}" /></label></div><label>Kategorija<select name="category">${option(["Najino", "Rojstni dan", "Obletnica", "Veterinar", "Loki", "Drugo"], record?.category || "Najino")}</select></label><label>Opis<input name="description" maxlength="180" placeholder="Podrobnosti (neobvezno)" value="${field("description")}" /></label>`,
+    shopping: `<label>Izdelek<input name="name" maxlength="100" placeholder="Kaj potrebujeta?" value="${field("name")}" required /></label><div class="form-row"><label>Količina<input name="quantity" type="number" min="0.1" step="0.1" value="${field("quantity") || "1"}" required /></label><label>Enota<input name="unit" maxlength="16" value="${field("unit") || "kos"}" required /></label></div><label>Kategorija<select name="category">${option(shoppingCategories, record?.category || shoppingCategories[0])}</select></label>`,
+    expense: `<label>Opis<input name="description" maxlength="100" placeholder="Na primer: tedenski nakup" value="${field("description")}" required /></label><div class="form-row"><label>Znesek (€)<input name="amount" type="number" min="0.01" step="0.01" value="${field("amount")}" required /></label><label>Datum<input name="date" type="date" value="${field("date") || dateOffset(0)}" required /></label></div><label>Kategorija<select name="category">${option(expenseCategories, record?.category || expenseCategories[0])}</select></label><label>Kdo je plačal?<select name="payer">${option(state.names, record?.payer || state.names[0])}</select></label><label>Delitev<select name="split"><option value="equal" ${record?.split !== "custom" ? "selected" : ""}>Enako · 50 / 50</option><option value="custom" ${record?.split === "custom" ? "selected" : ""}>Po meri</option></select></label><div class="form-row split-fields" ${record?.split !== "custom" ? "hidden" : ""}><label>${escapeHTML(state.names[0])} (%)<input name="shareA" type="number" min="0" max="100" value="${field("shareA") || "50"}" /></label><label>${escapeHTML(state.names[1])} (%)<input name="shareB" type="number" min="0" max="100" value="${field("shareB") || "50"}" /></label></div>`,
     album: `<label>Ime albuma<input name="name" maxlength="40" placeholder="Na primer: Poletje ob morju" required /></label>`,
-    inventory: `<label>Izdelek<input name="name" maxlength="70" placeholder="Na primer: mokra hrana" required /></label><div class="form-row"><label>Količina<input name="quantity" type="number" min="0" step="0.1" value="1" required /></label><label>Enota<input name="unit" maxlength="16" value="kos" required /></label></div><div class="form-row"><label>Kategorija<select name="category"><option>Hrana</option><option>Pesek</option><option>Priboljški</option><option>Nega</option><option>Drugo</option></select></label><label>Opozori pri količini<input name="lowAt" type="number" min="0" step="0.1" value="1" required /></label></div>`,
-    health: `<label>Zapis ali opomnik<input name="title" maxlength="100" placeholder="Na primer: ampula proti klopom" required /></label><div class="form-row"><label>Vrsta<select name="type"><option>Veterinar</option><option>Cepljenje</option><option>Ampula</option><option>Zdravilo</option><option>Drugo zdravljenje</option></select></label><label>Datum<input name="date" type="date" value="${dateOffset(0)}" required /></label></div><label>Naslednji opomnik<input name="nextDate" type="date" /></label><label>Opombe<input name="notes" maxlength="180" placeholder="Odmerek, veterinar ... (neobvezno)" /></label>`,
-    note: `<label>Naslov<input name="title" maxlength="60" placeholder="Nekaj zate ..." required /></label><label>Odpri, ko …<select name="openWhen"><option>kadarkoli potrebuješ nasmeh</option><option>imaš slab dan</option><option>me pogrešaš</option><option>je tvoj rojstni dan</option></select></label><label>Sporočilo<textarea name="body" rows="4" maxlength="500" required></textarea></label>`,
-    wish: `<label>Skupni načrt<input name="title" maxlength="100" placeholder="Na primer: vikend ob morju" required /></label><label>Opomba<input name="note" maxlength="120" placeholder="Kdaj ali kje? (neobvezno)" /></label>`,
+    inventory: `<label>Izdelek<input name="name" maxlength="70" placeholder="Na primer: mokra hrana" value="${field("name")}" required /></label><div class="form-row"><label>Količina<input name="quantity" type="number" min="0" step="0.1" value="${field("quantity") || "1"}" required /></label><label>Enota<input name="unit" maxlength="16" value="${field("unit") || "kos"}" required /></label></div><div class="form-row"><label>Kategorija<select name="category">${option(["Hrana", "Pesek", "Priboljški", "Nega", "Drugo"], record?.category || "Hrana")}</select></label><label>Opozori pri količini<input name="lowAt" type="number" min="0" step="0.1" value="${field("lowAt") || "1"}" required /></label></div>`,
+    health: `<label>Zapis ali opomnik<input name="title" maxlength="100" placeholder="Na primer: ampula proti klopom" value="${field("title")}" required /></label><div class="form-row"><label>Vrsta<select name="type">${option(["Veterinar", "Cepljenje", "Ampula", "Zdravilo", "Drugo zdravljenje"], record?.type || "Veterinar")}</select></label><label>Datum<input name="date" type="date" value="${field("date") || dateOffset(0)}" required /></label></div><label>Naslednji opomnik<input name="nextDate" type="date" value="${field("nextDate")}" /></label><label>Opombe<input name="notes" maxlength="180" placeholder="Odmerek, veterinar ... (neobvezno)" value="${field("notes")}" /></label>`,
+    note: `<label>Naslov<input name="title" maxlength="60" placeholder="Nekaj zate ..." value="${field("title")}" required /></label><label>Odpri, ko …<select name="openWhen">${option(["kadarkoli potrebuješ nasmeh", "imaš slab dan", "me pogrešaš", "je tvoj rojstni dan"], record?.openWhen || "kadarkoli potrebuješ nasmeh")}</select></label><label>Sporočilo<textarea name="body" rows="4" maxlength="500" required>${field("body")}</textarea></label>`,
+    wish: `<label>Skupni načrt<input name="title" maxlength="100" placeholder="Na primer: vikend ob morju" value="${field("title")}" required /></label><label>Opomba<input name="note" maxlength="120" placeholder="Kdaj ali kje? (neobvezno)" value="${field("note")}" /></label>`,
   };
   form.innerHTML = `<button type="button" class="modal-close" data-close-dialog aria-label="Zapri">×</button><p class="eyebrow">OUR LITTLE WORLD</p><h2>${titles[type]}</h2>${content[type]}<button class="button button-primary full-button" type="submit">Shrani <span>→</span></button>`;
   const split = form.elements.split;
@@ -630,43 +658,72 @@ async function uploadPhoto(dataUrl, id) {
 
 async function submitAction(form) {
   const type = form.dataset.formType;
+  const recordId = form.dataset.recordId;
   const values = new FormData(form);
   const value = (key) => String(values.get(key) || "").trim();
   const submit = form.querySelector('[type="submit"]');
   submit.disabled = true;
   try {
+    const saveRecord = (collection, createRecord, changes, message) => commitState(() => {
+      if (recordId) {
+        const record = collection.find((item) => item.id === recordId);
+        if (!record) throw new Error("Tega vnosa ni bilo mogoče najti.");
+        Object.assign(record, changes);
+      } else {
+        collection.push(createRecord);
+      }
+    }, message);
+    let saved = false;
     if (type === "memory") {
-      const id = makeId();
-      const photoData = await resizeImage(form.elements.photo.files[0]);
-      const uploaded = await uploadPhoto(photoData, id);
-      await commitState(() => state.memories.push({
-        id, ...uploaded, caption: value("caption"), description: value("description"),
-        date: value("date"), album: value("album"), favorite: false, comments: [],
-      }), "Spomin je shranjen.");
+      const changes = { caption: value("caption"), description: value("description"), date: value("date"), album: value("album") };
+      if (recordId) {
+        saved = await saveRecord(state.memories, null, changes, "Spomin je posodobljen.");
+      } else {
+        const id = makeId();
+        const photoData = await resizeImage(form.elements.photo.files[0]);
+        const uploaded = await uploadPhoto(photoData, id);
+        saved = await saveRecord(state.memories, {
+          id, ...uploaded, ...changes, favorite: false, comments: [],
+        }, changes, "Spomin je shranjen.");
+        if (!saved && uploaded.imagePath) {
+          const { error } = await supabaseClient.storage.from("memories").remove([uploaded.imagePath]);
+          if (error) console.error("Nove fotografije ni bilo mogoče počistiti po neuspešnem shranjevanju:", error);
+        }
+      }
     } else if (type === "event") {
-      await commitState(() => state.events.push({ id: makeId(), title: value("title"), date: value("date"), time: value("time"), category: value("category"), description: value("description") }), "Dogodek je dodan v koledar.");
+      const changes = { title: value("title"), date: value("date"), time: value("time"), category: value("category"), description: value("description") };
+      saved = await saveRecord(state.events, { id: makeId(), ...changes }, changes, recordId ? "Dogodek je posodobljen." : "Dogodek je dodan v koledar.");
     } else if (type === "shopping") {
-      await commitState(() => state.shopping.push({ id: makeId(), name: value("name"), category: value("category"), quantity: Number(value("quantity")), unit: value("unit"), addedBy: currentUserName, purchased: false, purchasedBy: "" }), "Dodano na skupni nakupovalni seznam.");
+      const changes = { name: value("name"), category: value("category"), quantity: Number(value("quantity")), unit: value("unit") };
+      saved = await saveRecord(state.shopping, {
+        id: makeId(), ...changes, addedBy: currentUserName, purchased: false, purchasedBy: "",
+      }, changes, recordId ? "Izdelek je posodobljen." : "Dodano na skupni nakupovalni seznam.");
     } else if (type === "expense") {
       const split = value("split");
       const shareA = split === "custom" ? Number(value("shareA")) : 50;
       const shareB = split === "custom" ? Number(value("shareB")) : 50;
       if (shareA + shareB !== 100) throw new Error("Odstotka delitve morata skupaj znašati 100 %.");
-      await commitState(() => state.expenses.push({ id: makeId(), description: value("description"), amount: Number(value("amount")), date: value("date"), category: value("category"), payer: value("payer"), split, shareA, shareB }), "Strošek je zabeležen.");
+      const changes = { description: value("description"), amount: Number(value("amount")), date: value("date"), category: value("category"), payer: value("payer"), split, shareA, shareB };
+      saved = await saveRecord(state.expenses, { id: makeId(), ...changes }, changes, recordId ? "Strošek je posodobljen." : "Strošek je zabeležen.");
     } else if (type === "album") {
       const name = value("name");
       if ((state.albums || []).some((album) => album.toLowerCase() === name.toLowerCase())) throw new Error("Album s tem imenom že obstaja.");
-      await commitState(() => state.albums.push(name), "Album je ustvarjen.");
-      activeAlbum = name;
+      saved = await commitState(() => state.albums.push(name), "Album je ustvarjen.");
+      if (saved) activeAlbum = name;
     } else if (type === "inventory") {
-      await commitState(() => state.inventory.push({ id: makeId(), name: value("name"), quantity: Number(value("quantity")), unit: value("unit"), category: value("category"), lowAt: Number(value("lowAt")) }), "Loki-jeva zaloga je posodobljena.");
+      const changes = { name: value("name"), quantity: Number(value("quantity")), unit: value("unit"), category: value("category"), lowAt: Number(value("lowAt")) };
+      saved = await saveRecord(state.inventory, { id: makeId(), ...changes }, changes, recordId ? "Zaloga je posodobljena." : "Loki-jeva zaloga je posodobljena.");
     } else if (type === "health") {
-      await commitState(() => state.health.push({ id: makeId(), title: value("title"), type: value("type"), date: value("date"), nextDate: value("nextDate"), notes: value("notes") }), "Zdravstveni zapis je shranjen.");
+      const changes = { title: value("title"), type: value("type"), date: value("date"), nextDate: value("nextDate"), notes: value("notes") };
+      saved = await saveRecord(state.health, { id: makeId(), ...changes }, changes, recordId ? "Zdravstveni zapis je posodobljen." : "Zdravstveni zapis je shranjen.");
     } else if (type === "note") {
-      await commitState(() => state.messages.push({ id: makeId(), title: value("title"), openWhen: value("openWhen"), body: value("body"), open: false }), "Sporočilce je shranjeno.");
+      const changes = { title: value("title"), openWhen: value("openWhen"), body: value("body") };
+      saved = await saveRecord(state.messages, { id: makeId(), ...changes, open: false }, changes, recordId ? "Sporočilce je posodobljeno." : "Sporočilce je shranjeno.");
     } else if (type === "wish") {
-      await commitState(() => state.wishes.push({ id: makeId(), title: value("title"), note: value("note"), done: false }), "Načrt je dodan na vajin seznam.");
+      const changes = { title: value("title"), note: value("note") };
+      saved = await saveRecord(state.wishes, { id: makeId(), ...changes, done: false }, changes, recordId ? "Načrt je posodobljen." : "Načrt je dodan na vajin seznam.");
     }
+    if (!saved) return;
     closeDialog();
     form.reset();
     renderPage();
@@ -698,13 +755,57 @@ async function mutate(action, id) {
     } else if (action === "note") {
       const note = state.messages.find((item) => item.id === id);
       if (note) note.open = !note.open;
-    } else if (action === "delete-shopping") state.shopping = state.shopping.filter((item) => item.id !== id);
-    else if (action === "delete-expense") state.expenses = state.expenses.filter((item) => item.id !== id);
-    else if (action === "delete-event") state.events = state.events.filter((item) => item.id !== id);
-    else if (action === "delete-inventory") state.inventory = state.inventory.filter((item) => item.id !== id);
-    else if (action === "delete-health") state.health = state.health.filter((item) => item.id !== id);
-    else if (action === "delete-wish") state.wishes = state.wishes.filter((item) => item.id !== id);
-  }, messages[action] || (action.startsWith("delete") ? "Odstranjeno." : ""));
+    }
+  }, messages[action]);
+}
+
+async function deleteItem(type, id) {
+  const collections = {
+    memory: "memories",
+    shopping: "shopping",
+    expense: "expenses",
+    event: "events",
+    inventory: "inventory",
+    health: "health",
+    wish: "wishes",
+    note: "messages",
+  };
+  const collection = state[collections[type]];
+  const record = collection?.find((item) => item.id === id);
+  if (!record) return showToast("Tega vnosa ni bilo mogoče najti.");
+  const confirmation = type === "memory"
+    ? "Are you sure you want to delete this memory?"
+    : "Are you sure you want to delete this item?";
+  if (!window.confirm(confirmation)) return;
+
+  if (type !== "memory" || currentMode !== "cloud" || !record.imagePath) {
+    const successMessage = type === "memory" ? "Spomin je izbrisan." : "Element je izbrisan.";
+    await commitState(() => { state[collections[type]] = collection.filter((item) => item.id !== id); }, successMessage);
+    return;
+  }
+
+  const deletedMemory = clone(record);
+  const saved = await commitState(() => {
+    state.memories = state.memories.filter((item) => item.id !== id);
+  });
+  if (!saved) return;
+  let removalError;
+  try {
+    const { error } = await supabaseClient.storage.from("memories").remove([record.imagePath]);
+    removalError = error;
+  } catch (error) {
+    removalError = error;
+  }
+  if (removalError) {
+    console.error("Spomin je odstranjen, vendar fotografije ni bilo mogoče izbrisati:", removalError);
+    const restored = await commitState(() => state.memories.push(deletedMemory));
+    showToast(restored
+      ? `Fotografije ni bilo mogoče izbrisati; spomin je bil obnovljen. ${removalError.message || ""}`
+      : `Fotografije ni bilo mogoče izbrisati, spomina pa tudi ni bilo mogoče obnoviti. ${removalError.message || ""}`);
+    return;
+  }
+  delete photoUrls[record.imagePath];
+  showToast("Spomin in fotografija sta izbrisana.");
 }
 
 async function handleAuthSubmit(event) {
@@ -807,6 +908,7 @@ document.addEventListener("click", async (event) => {
   if (action === "new-health") return openDialog("health");
   if (action === "new-note") return openDialog("note");
   if (action === "new-wish") return openDialog("wish");
+  if (action.startsWith("edit-")) return openDialog(action.slice(5), id);
   if (action === "copy-invite") {
     try {
       await navigator.clipboard.writeText(actionButton.dataset.code);
@@ -821,7 +923,7 @@ document.addEventListener("click", async (event) => {
   if (action === "toggle-purchased") return mutate("purchased", id);
   if (action === "toggle-wish") return mutate("wish", id);
   if (action === "toggle-note") return mutate("note", id);
-  if (action.startsWith("delete-")) return mutate(action, id);
+  if (action.startsWith("delete-")) return deleteItem(action.slice(7), id);
   if (action === "signout") return signOut();
 });
 
